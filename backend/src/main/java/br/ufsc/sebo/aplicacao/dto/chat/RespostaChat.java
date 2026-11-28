@@ -7,12 +7,14 @@ import br.ufsc.sebo.dominio.entidades.Chat;
 import br.ufsc.sebo.dominio.entidades.Mensagem;
 import br.ufsc.sebo.dominio.entidades.item.StatusItem;
 import br.ufsc.sebo.dominio.entidades.proposta.Proposta;
+import br.ufsc.sebo.dominio.entidades.proposta.StatusProposta;
 import br.ufsc.sebo.dominio.servico.ServicoUsuario;
 
 public record RespostaChat(
     Integer id,
     Integer propostaId,
     boolean ativo,
+    String resultado,
     List<ItemChat> itens,
     List<ParticipanteChat> participantes,
     RespostaMensagem ultimaMensagem
@@ -38,7 +40,15 @@ public record RespostaChat(
             ? null
             : RespostaMensagem.de(historico.get(historico.size() - 1));
 
-        return new RespostaChat(chat.getIdChat(), proposta.getIdProposta(), chat.estaAtivo(),
+        // null = em andamento; CONCLUIDA = finalizada com sucesso; CANCELADA = proposta cancelada
+        String resultado = null;
+        if (proposta.getStatus() == StatusProposta.CANCELADA) {
+            resultado = "CANCELADA";
+        } else if (!chat.estaAtivo()) {
+            resultado = "CONCLUIDA";
+        }
+
+        return new RespostaChat(chat.getIdChat(), proposta.getIdProposta(), chat.estaAtivo(), resultado,
             itens, participantes, ultima);
     }
 }

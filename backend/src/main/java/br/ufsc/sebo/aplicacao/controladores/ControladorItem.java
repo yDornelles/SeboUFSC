@@ -6,6 +6,7 @@ import java.util.stream.Collectors;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.CrossOrigin;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -13,6 +14,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
 import br.ufsc.sebo.aplicacao.dto.item.RespostaItem;
@@ -24,6 +26,7 @@ import br.ufsc.sebo.dominio.entidades.item.OpcaoNegocio;
 import br.ufsc.sebo.dominio.entidades.item.StatusItem;
 import br.ufsc.sebo.dominio.entidades.item.TipoMidia;
 import br.ufsc.sebo.dominio.servico.ServicoItem;
+import br.ufsc.sebo.dominio.servico.ServicoProposta;
 import jakarta.validation.Valid;
 
 @RestController
@@ -32,9 +35,11 @@ import jakarta.validation.Valid;
 public class ControladorItem {
 
     private final ServicoItem servico;
+    private final ServicoProposta servicoProposta;
 
-    public ControladorItem(ServicoItem servico) {
+    public ControladorItem(ServicoItem servico, ServicoProposta servicoProposta) {
         this.servico = servico;
+        this.servicoProposta = servicoProposta;
     }
 
     @PostMapping("/cadastrar")
@@ -95,6 +100,19 @@ public class ControladorItem {
             );
             
             return ResponseEntity.ok(new RespostaItem(itemAtualizado.getId(), "Item atualizado com sucesso!"));
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(new RespostaItem(null, e.getMessage()));
+        }
+    }
+
+    // Statechart do item: removerItem()
+    @DeleteMapping("/{id}")
+    public ResponseEntity<RespostaItem> excluirItem(@PathVariable String id, @RequestParam String usuarioId) {
+        try {
+            Item removido = servico.removerItem(id, usuarioId);
+            // propostas de troca ainda pendentes com esse item são canceladas
+            servicoProposta.cancelarPendentesComItem(removido);
+            return ResponseEntity.ok(new RespostaItem(removido.getId(), "Item excluído com sucesso!"));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(new RespostaItem(null, e.getMessage()));
         }

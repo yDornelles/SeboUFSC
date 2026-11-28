@@ -70,6 +70,25 @@ public class ServicoItem {
         return itemExistente;
     }
 
+    // Statechart do item: só um item DISPONIVEL pode ser removido (vai para REMOVIDO)
+    public Item removerItem(String id, String usuarioId) {
+        Item item = buscarPorId(id);
+
+        if (!item.getUsuarioId().equals(usuarioId)) {
+            throw new IllegalArgumentException("Acesso negado: Você só pode excluir os seus próprios itens.");
+        }
+        if (item.getStatus() != StatusItem.DISPONIVEL) {
+            throw new IllegalArgumentException("Só é possível excluir itens disponíveis. Este item está em uma negociação ou já foi negociado.");
+        }
+
+        item.setStatus(StatusItem.REMOVIDO);
+        catalogo.removerItem(item);
+        servicoUsuario.listarTodosUsuarios().forEach(u -> u.removerInteresse(item));
+
+        System.out.println("Item removido do sistema: " + item.getTitulo());
+        return item;
+    }
+
     private void validarRegrasDeNegocio(OpcaoNegocio opcaoNegocio, double preco, String descricao) {
         if (opcaoNegocio == OpcaoNegocio.SO_TROCA && preco > 0) {
             throw new IllegalArgumentException("Preço deve ser zero para itens de troca.");

@@ -4,6 +4,7 @@ export default function ModalItem({ item, onClose, usuarioLogado, onVerPerfil })
   const [mensagem, setMensagem] = useState({ texto: '', erro: false });
   const [carregando, setCarregando] = useState(false);
   const [jaTemInteresse, setJaTemInteresse] = useState(false);
+  const [imagemFalhou, setImagemFalhou] = useState(false);
 
   if (!item) return null;
 
@@ -117,17 +118,29 @@ export default function ModalItem({ item, onClose, usuarioLogado, onVerPerfil })
         
         <div style={{ display: 'flex', flexWrap: 'wrap', gap: '20px' }}>
           <div style={{ flex: '1 1 250px', display: 'flex', justifyContent: 'center', alignItems: 'flex-start' }}>
-            <img 
-              src={item.imagem || 'https://via.placeholder.com/250x350?text=Sem+Imagem'} 
-              alt={item.titulo} 
-              style={{ width: '100%', maxWidth: '250px', borderRadius: '8px', objectFit: 'cover', boxShadow: '0 4px 6px rgba(0,0,0,0.1)' }}
-            />
+            {/* Caixa de tamanho padrão (5:7): todas as capas ficam do mesmo tamanho */}
+            <div style={{
+              width: '100%', maxWidth: '250px', aspectRatio: '5 / 7', borderRadius: '8px', overflow: 'hidden',
+              backgroundColor: '#f3f4f6', boxShadow: '0 4px 6px rgba(0,0,0,0.1)',
+              display: 'flex', alignItems: 'center', justifyContent: 'center', color: '#9ca3af', fontSize: '14px',
+            }}>
+              {item.imagem && !imagemFalhou ? (
+                <img
+                  src={item.imagem}
+                  alt={item.titulo}
+                  style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                  onError={() => setImagemFalhou(true)}
+                />
+              ) : (
+                'Sem imagem'
+              )}
+            </div>
           </div>
 
-          <div style={{ flex: '2 1 300px' }}>
-            <h2 style={{ margin: '0 0 5px 0', color: '#1f2937' }}>{item.titulo}</h2>
+          <div style={{ flex: '2 1 300px', minWidth: 0 }}>
+            <h2 style={{ margin: '0 0 5px 0', color: '#1f2937', overflowWrap: 'anywhere', paddingRight: '30px' }}>{item.titulo}</h2>
             
-            <p style={{ margin: '0 0 10px 0', color: '#4b5563', fontSize: '16px' }}>
+            <p style={{ margin: '0 0 10px 0', color: '#4b5563', fontSize: '16px', overflowWrap: 'anywhere' }}>
               {item.autor} {item.editora && `- ${item.editora}`}
             </p>
 
@@ -174,7 +187,11 @@ export default function ModalItem({ item, onClose, usuarioLogado, onVerPerfil })
 
             <div style={{ marginBottom: '20px' }}>
               <span style={labelStyle}>Descrição</span>
-              <p style={{ margin: '5px 0 0 0', color: '#4b5563', lineHeight: '1.5' }}>
+              <p style={{
+                margin: '5px 0 0 0', color: '#4b5563', lineHeight: '1.5',
+                whiteSpace: 'pre-wrap', overflowWrap: 'anywhere',
+                maxHeight: '160px', overflowY: 'auto', paddingRight: '6px',
+              }}>
                 {item.descricao || 'Nenhuma descrição informada pelo proprietário.'}
               </p>
             </div>

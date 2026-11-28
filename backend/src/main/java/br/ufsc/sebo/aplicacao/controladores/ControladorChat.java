@@ -76,6 +76,17 @@ public class ControladorChat {
         }
     }
 
+    // Extra em relação ao diagrama: cancelar a negociação (statechart da proposta: reportarProblema)
+    @PutMapping("/{chatId}/cancelar")
+    public ResponseEntity<?> cancelarTransacao(@PathVariable Integer chatId, @Valid @RequestBody SolicitaFinalizacao req) {
+        try {
+            servicoChat.cancelarTransacao(chatId, servicoUsuario.buscarPorId(req.usuarioId()));
+            return ResponseEntity.ok().build();
+        } catch (IllegalArgumentException e) {
+            return ResponseEntity.badRequest().body(new RespostaErro(e.getMessage()));
+        }
+    }
+
     // Extra em relação ao diagrama: opção para o vendedor/trocador finalizar a transação (US 2)
     @PutMapping("/{chatId}/finalizar")
     public ResponseEntity<?> finalizarTransacao(@PathVariable Integer chatId, @Valid @RequestBody SolicitaFinalizacao req) {

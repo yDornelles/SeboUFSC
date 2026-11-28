@@ -5,5 +5,6 @@ public enum StatusItem {
     VENDIDO,
     RESERVADO,
     RESERVADO_PARA_TROCA,
-    TROCADO
+    TROCADO,
+    REMOVIDO
 }

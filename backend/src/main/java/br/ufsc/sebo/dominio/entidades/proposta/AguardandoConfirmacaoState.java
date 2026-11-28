@@ -1,6 +1,7 @@
 package br.ufsc.sebo.dominio.entidades.proposta;
 
 import br.ufsc.sebo.dominio.entidades.Usuario;
+import br.ufsc.sebo.dominio.entidades.item.OpcaoNegocio;
 import br.ufsc.sebo.dominio.entidades.item.StatusItem;
 
 public class AguardandoConfirmacaoState implements EstadoProposta {
@@ -19,6 +20,15 @@ public class AguardandoConfirmacaoState implements EstadoProposta {
             proposta.setEstado(new CanceladaState());
             proposta.notificarObservadores();
             throw new IllegalArgumentException("Um dos itens desta proposta não está mais disponível. A proposta foi cancelada.");
+        }
+
+        // O dono pode ter editado um item para "só venda" depois que a proposta de troca foi criada
+        boolean todosTrocaveis = proposta.getItens().stream()
+            .allMatch(i -> i.getOpcaoNegocio() != OpcaoNegocio.SO_VENDA);
+        if (!todosTrocaveis) {
+            proposta.setEstado(new CanceladaState());
+            proposta.notificarObservadores();
+            throw new IllegalArgumentException("Um dos itens desta proposta agora é só para venda e não pode mais ser trocado. A proposta foi cancelada.");
         }
 
         proposta.registrarAceite(usuario);

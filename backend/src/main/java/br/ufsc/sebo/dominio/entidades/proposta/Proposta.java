@@ -1,11 +1,11 @@
 package br.ufsc.sebo.dominio.entidades.proposta;
 
-import com.fasterxml.jackson.annotation.JsonIgnore;
-import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
-
 import java.util.ArrayList;
 import java.util.Date;
 import java.util.List;
+
+import com.fasterxml.jackson.annotation.JsonIgnore;
+import com.fasterxml.jackson.annotation.JsonIgnoreProperties;
 
 import br.ufsc.sebo.dominio.entidades.Chat;
 import br.ufsc.sebo.dominio.entidades.Usuario;

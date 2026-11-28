@@ -68,15 +68,15 @@ function CartaoItem({ item }) {
           <span style={badgeStyle}>{ESTADO_CONSERVACAO_LABELS[item.estadoConservacao] ?? item.estadoConservacao}</span>
         </div>
 
-        <h3 style={{ margin: 0, fontSize: '17px', color: '#1f2937' }}>{item.titulo}</h3>
-        <p style={{ margin: 0, fontSize: '14px', color: '#6b7280' }}>
+        <h3 style={{ margin: 0, fontSize: '17px', color: '#1f2937', overflowWrap: 'anywhere' }}>{item.titulo}</h3>
+        <p style={{ margin: 0, fontSize: '14px', color: '#6b7280', overflowWrap: 'anywhere' }}>
           {item.autor}{item.editora ? ` · ${item.editora}` : ''}
         </p>
 
         {item.descricao && (
           <p style={{
             margin: 0, fontSize: '13px', color: '#4b5563',
-            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere',
           }}>
             {item.descricao}
           </p>

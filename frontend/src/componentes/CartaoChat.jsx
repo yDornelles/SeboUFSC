@@ -1,7 +1,14 @@
 const formatarData = (data) =>
   new Date(data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
+const EMBLEMAS = {
+  ATIVO: { texto: 'Ativo', cor: '#1d4ed8', fundo: '#dbeafe' },
+  CONCLUIDA: { texto: 'Concluído', cor: '#166534', fundo: '#dcfce7' },
+  CANCELADA: { texto: 'Cancelado', cor: '#991b1b', fundo: '#fee2e2' },
+};
+
 function CartaoChat({ chat, meuId, onAbrir }) {
+  const emblema = EMBLEMAS[chat.resultado ?? 'ATIVO'];
   const outros = chat.participantes.filter((p) => p.id !== meuId);
   const ultima = chat.ultimaMensagem;
   const titulos = chat.itens.map((i) => `“${i.titulo}”`).join(' · ');
@@ -49,10 +56,10 @@ function CartaoChat({ chat, meuId, onAbrir }) {
           </strong>
           <span style={{
             fontSize: '11px', fontWeight: 'bold', padding: '3px 10px', borderRadius: '999px', flexShrink: 0,
-            color: chat.ativo ? '#166534' : '#374151',
-            backgroundColor: chat.ativo ? '#dcfce7' : '#e5e7eb',
+            color: emblema.cor,
+            backgroundColor: emblema.fundo,
           }}>
-            {chat.ativo ? 'Ativo' : 'Encerrado'}
+            {emblema.texto}
           </span>
         </div>
 

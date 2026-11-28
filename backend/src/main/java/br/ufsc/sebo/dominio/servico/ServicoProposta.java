@@ -102,6 +102,18 @@ public class ServicoProposta {
             .orElse(null);
     }
 
+    public void cancelarPendentesComItem(Item item) {
+        for (Proposta pendente : propostas) {
+            if (pendente.getStatus() != StatusProposta.AGUARDANDO_CONFIRMACAO) {
+                continue;
+            }
+            boolean usaItem = pendente.getItens().stream().anyMatch(i -> i.getId().equals(item.getId()));
+            if (usaItem) {
+                pendente.recusar(pendente.getParticipantes().get(0));
+            }
+        }
+    }
+
     private void cancelarPendentesConflitantes(Proposta confirmada) {
         Set<String> idsConfirmados = new HashSet<>();
         confirmada.getItens().forEach(i -> idsConfirmados.add(i.getId()));

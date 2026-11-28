@@ -14,6 +14,7 @@ import br.ufsc.sebo.dominio.entidades.Mensagem;
 import br.ufsc.sebo.dominio.entidades.Usuario;
 import br.ufsc.sebo.dominio.entidades.item.Item;
 import br.ufsc.sebo.dominio.entidades.item.StatusItem;
+import br.ufsc.sebo.dominio.entidades.proposta.CanceladaState;
 import br.ufsc.sebo.dominio.entidades.proposta.Proposta;
 import br.ufsc.sebo.dominio.entidades.proposta.PropostaObserver;
 import br.ufsc.sebo.dominio.entidades.proposta.StatusProposta;
@@ -85,6 +86,31 @@ public class ServicoChat implements PropostaObserver {
             }
         }
         chat.encerrarChat();
+    }
+
+    /**
+     * Cancela a negociação (algo deu errado): devolve os itens ao catálogo, cancela a proposta
+     * para todos e encerra o chat. Qualquer participante pode cancelar.
+     */
+    public synchronized void cancelarTransacao(Integer chatId, Usuario u) {
+        Chat chat = buscarPorId(chatId);
+        Proposta proposta = propostasPorChat.get(chatId);
+
+        if (!chat.estaAtivo()) {
+            throw new IllegalArgumentException("Esta negociação já foi encerrada.");
+        }
+        if (!chat.ehParticipante(u)) {
+            throw new IllegalArgumentException("Você não participa deste chat.");
+        }
+
+        for (Item item : proposta.getItens()) {
+            if (item.getStatus() == StatusItem.RESERVADO_PARA_TROCA || item.getStatus() == StatusItem.RESERVADO) {
+                item.setStatus(StatusItem.DISPONIVEL);
+            }
+        }
+        chat.encerrarChat();
+        proposta.setEstado(new CanceladaState());
+        proposta.notificarObservadores(); // notificação e e-mail avisam os participantes
     }
 
     @Override

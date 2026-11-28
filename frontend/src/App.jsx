@@ -37,6 +37,12 @@ function App() {
     return () => unsubscribe();
   }, []);
 
+  // Remove a margem padrão de 8px do navegador (faixa branca em volta do site)
+  useEffect(() => {
+    document.body.style.margin = '0';
+    document.body.style.backgroundColor = '#f3f4f6';
+  }, []);
+
   // Função para fazer logout
   const handleLogout = async () => {
     await signOut(auth);
@@ -190,77 +196,98 @@ function App() {
   ];
 
   return (
-    <div style={{
-      backgroundColor: '#f3f4f6',
-      minHeight: '100vh',
-      padding: '40px 20px',
-    }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', maxWidth: '800px', margin: '0 auto 30px auto', gap: '10px', flexWrap: 'wrap' }}>
-        <nav style={{ display: 'flex', gap: '10px', fontFamily: 'sans-serif', flexWrap: 'wrap' }}>
-          {botoesAba.map((aba) => (
-            <button
-              key={aba.id}
-              onClick={() => {
-                if (aba.id === 'perfil') {
-                  setPerfilIdAlvo(null);
-                }
-                if (aba.id === 'propostas') {
-                  setPropostaIdAlvo(null);
-                }
-                if (aba.id === 'chat') {
-                  setChatIdAlvo(null);
-                }
-                setAbaAtiva(aba.id);
-                setItemParaEditar(null);
-              }}
-              style={{
-                padding: '10px 20px',
-                borderRadius: '8px',
-                border: 'none',
-                fontWeight: 'bold',
-                fontSize: '15px',
-                cursor: 'pointer',
-                backgroundColor: abaAtiva === aba.id ? '#1d4ed8' : 'white',
-                color: abaAtiva === aba.id ? 'white' : '#374151',
-                boxShadow: '0 2px 4px rgba(0,0,0,0.1)',
-              }}
-            >
-              {aba.titulo}
-              {aba.selo > 0 && (
-                <span style={{
-                  marginLeft: '8px',
-                  backgroundColor: '#dc2626',
-                  color: 'white',
-                  borderRadius: '999px',
-                  padding: '2px 8px',
-                  fontSize: '12px',
-                }}>
-                  {aba.selo}
-                </span>
-              )}
-            </button>
-          ))}
-        </nav>
+    <div style={{ backgroundColor: '#f3f4f6', minHeight: '100vh', fontFamily: 'sans-serif' }}>
+      <header style={{
+        backgroundColor: 'white',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.12)',
+        position: 'sticky',
+        top: 0,
+        zIndex: 50,
+      }}>
+        <div style={{
+          maxWidth: '1100px',
+          margin: '0 auto',
+          padding: '10px 20px',
+          display: 'flex',
+          alignItems: 'center',
+          gap: '16px',
+        }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: '10px', flexShrink: 0, marginRight: '28px' }}>
+            <strong style={{ color: '#1d4ed8', fontSize: '18px', whiteSpace: 'nowrap' }}>Sebo UFSC</strong>
+          </div>
 
-        {/* Botão de Sair */}
-        <button
-          onClick={handleLogout}
-          style={{
-            padding: '10px 16px',
-            borderRadius: '8px',
-            border: '1px solid #dc2626',
-            backgroundColor: 'white',
-            color: '#dc2626',
-            fontWeight: 'bold',
-            cursor: 'pointer'
-          }}
-        >
-          Sair
-        </button>
-      </div>
+          <nav style={{ display: 'flex', alignItems: 'center', gap: '4px', flex: 1, minWidth: 0, overflowX: 'auto' }}>
+            {botoesAba.map((aba) => (
+              <button
+                key={aba.id}
+                onClick={() => {
+                  if (aba.id === 'perfil') {
+                    setPerfilIdAlvo(null);
+                  }
+                  if (aba.id === 'propostas') {
+                    setPropostaIdAlvo(null);
+                  }
+                  if (aba.id === 'chat') {
+                    setChatIdAlvo(null);
+                  }
+                  setAbaAtiva(aba.id);
+                  setItemParaEditar(null);
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: '8px',
+                  padding: '8px 14px',
+                  borderRadius: '8px',
+                  border: 'none',
+                  fontWeight: 'bold',
+                  fontSize: '14px',
+                  whiteSpace: 'nowrap',
+                  cursor: 'pointer',
+                  backgroundColor: abaAtiva === aba.id ? '#1d4ed8' : 'transparent',
+                  color: abaAtiva === aba.id ? 'white' : '#4b5563',
+                }}
+              >
+                {aba.titulo}
+                {aba.selo > 0 && (
+                  <span style={{
+                    backgroundColor: '#dc2626',
+                    color: 'white',
+                    borderRadius: '999px',
+                    padding: '1px 7px',
+                    fontSize: '11px',
+                  }}>
+                    {aba.selo}
+                  </span>
+                )}
+              </button>
+            ))}
+          </nav>
+
+          {/* Botão de Sair */}
+          <button
+            onClick={handleLogout}
+            style={{
+              padding: '8px 14px',
+              borderRadius: '8px',
+              border: '1px solid #fca5a5',
+              backgroundColor: 'white',
+              color: '#dc2626',
+              fontWeight: 'bold',
+              fontSize: '14px',
+              cursor: 'pointer',
+              flexShrink: 0,
+            }}
+          >
+            Sair
+          </button>
+        </div>
+      </header>
 
       {/* Renderização dinâmica do componente com as props atualizadas */}
-      {renderizarTelaAtiva()}
+      <main style={{ padding: '30px 20px 40px 20px' }}>
+        {renderizarTelaAtiva()}
+      </main>
     </div>
   );
 }
