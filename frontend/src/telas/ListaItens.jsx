@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import CartaoItem from '../componentes/CartaoItem';
 import ModalItem from '../componentes/ModalItem';
 
-function ListaItens({ usuario, onVerPerfil }) { 
+function ListaItens({ usuario, onVerPerfil, onAbrirChat, onAtualizar }) { 
   const [itens, setItens] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
@@ -114,6 +114,8 @@ function ListaItens({ usuario, onVerPerfil }) {
           usuarioLogado={usuario} 
           onClose={() => setItemSelecionado(null)} 
           onVerPerfil={onVerPerfil}
+          onAbrirChat={onAbrirChat}
+          onAtualizar={() => { buscarItens(); onAtualizar?.(); }} // item reservado sai do catálogo
         />
       )}
     </div>

@@ -13,6 +13,7 @@ import br.ufsc.sebo.dominio.servico.ServicoUsuario;
 public record RespostaChat(
     Integer id,
     Integer propostaId,
+    String tipo,
     boolean ativo,
     String resultado,
     List<ItemChat> itens,
@@ -48,7 +49,7 @@ public record RespostaChat(
             resultado = "CONCLUIDA";
         }
 
-        return new RespostaChat(chat.getIdChat(), proposta.getIdProposta(), chat.estaAtivo(), resultado,
+        return new RespostaChat(chat.getIdChat(), proposta.getIdProposta(), proposta.ehVenda() ? "VENDA" : "TROCA", chat.estaAtivo(), resultado,
             itens, participantes, ultima);
     }
 }

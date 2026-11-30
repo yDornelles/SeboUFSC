@@ -24,6 +24,7 @@ public class RespostaProposta {
     ) {}
 
     private final Integer id;
+    private final String tipo;
     private final Date data;
     private final StatusProposta status;
     private final List<RespostaItemPublico> itens;
@@ -31,10 +32,11 @@ public class RespostaProposta {
     private final Integer chatId;
     private final boolean chatAtivo;
 
-    private RespostaProposta(Integer id, Date data, StatusProposta status,
+    private RespostaProposta(Integer id, String tipo, Date data, StatusProposta status,
                              List<RespostaItemPublico> itens, List<Participante> participantes,
                              Integer chatId, boolean chatAtivo) {
         this.id = id;
+        this.tipo = tipo;
         this.data = data;
         this.status = status;
         this.itens = itens;
@@ -61,8 +63,10 @@ public class RespostaProposta {
                     .filter(i -> u.getId().equals(i.getUsuarioId()))
                     .map(Item::getId)
                     .collect(Collectors.toList());
+                // Na venda o comprador recebe o item do vendedor, mesmo sem ter marcado interesse nele
                 List<String> recebe = proposta.getItens().stream()
-                    .filter(i -> !u.getId().equals(i.getUsuarioId()) && idsInteresse.contains(i.getId()))
+                    .filter(i -> !u.getId().equals(i.getUsuarioId())
+                        && (proposta.ehVenda() || idsInteresse.contains(i.getId())))
                     .map(Item::getId)
                     .collect(Collectors.toList());
                 return new Participante(u.getId(), u.getNomeUsuario(),
@@ -71,13 +75,15 @@ public class RespostaProposta {
             .collect(Collectors.toList());
 
         Chat chat = proposta.getChatSessao();
-        return new RespostaProposta(proposta.getIdProposta(), proposta.getData(), proposta.getStatus(),
+        return new RespostaProposta(proposta.getIdProposta(), proposta.ehVenda() ? "VENDA" : "TROCA", proposta.getData(), proposta.getStatus(),
             itens, participantes,
             chat == null ? null : chat.getIdChat(),
             chat != null && chat.estaAtivo());
     }
 
     public Integer getId() { return id; }
+    // VENDA (compra de um único item) ou TROCA
+    public String getTipo() { return tipo; }
     public Date getData() { return data; }
     public StatusProposta getStatus() { return status; }
     public List<RespostaItemPublico> getItens() { return itens; }

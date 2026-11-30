@@ -109,6 +109,14 @@ public class Proposta {
         return itensEnvolvidos;
     }
 
+    /**
+     * Uma troca precisa de pelo menos um item por participante (no mínimo 2 itens);
+     * uma venda envolve um único item: o do vendedor, que o comprador quer adquirir.
+     */
+    public boolean ehVenda() {
+        return itensEnvolvidos != null && itensEnvolvidos.size() == 1;
+    }
+
     public Integer getIdProposta() { return idProposta; }
     public Date getData() { return data; }
     public StatusProposta getStatus() { return status; }

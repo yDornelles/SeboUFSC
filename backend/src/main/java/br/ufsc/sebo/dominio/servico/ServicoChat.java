@@ -80,8 +80,7 @@ public class ServicoChat implements PropostaObserver {
         for (Item item : proposta.getItens()) {
             if (item.getStatus() == StatusItem.RESERVADO_PARA_TROCA) {
                 item.setStatus(StatusItem.TROCADO);
-            } else if (item.getStatus() == StatusItem.RESERVADO) {
-                // TODO: ajustar para RESERVADO_PARA_VENDA quando o enum for atualizado (parte da venda)
+            } else if (item.getStatus() == StatusItem.RESERVADO_PARA_VENDA) {
                 item.setStatus(StatusItem.VENDIDO);
             }
         }
@@ -104,7 +103,7 @@ public class ServicoChat implements PropostaObserver {
         }
 
         for (Item item : proposta.getItens()) {
-            if (item.getStatus() == StatusItem.RESERVADO_PARA_TROCA || item.getStatus() == StatusItem.RESERVADO) {
+            if (item.getStatus() == StatusItem.RESERVADO_PARA_TROCA || item.getStatus() == StatusItem.RESERVADO_PARA_VENDA) {
                 item.setStatus(StatusItem.DISPONIVEL);
             }
         }

@@ -48,6 +48,12 @@ function App() {
     await signOut(auth);
   };
 
+  // Abre a conversa de uma negociação (usado pela proposta, pelo chat e pela compra de um item)
+  const abrirChat = (chatId) => {
+    setChatIdAlvo(chatId);
+    setAbaAtiva('chat');
+  };
+
   // Renderiza a tela de acordo com a aba ativa
   const renderizarTelaAtiva = () => {
     switch (abaAtiva) {
@@ -66,6 +72,8 @@ function App() {
               setPerfilIdAlvo(idDono);
               setAbaAtiva('perfil');
             }}
+            onAbrirChat={abrirChat}
+            onAtualizar={recarregarContadores}
           />
         );
       case 'propostas':
@@ -74,10 +82,7 @@ function App() {
             usuario={usuario}
             propostaIdAlvo={propostaIdAlvo}
             onAtualizar={recarregarContadores}
-            onAbrirChat={(chatId) => {
-              setChatIdAlvo(chatId);
-              setAbaAtiva('chat');
-            }}
+            onAbrirChat={abrirChat}
           />
         );
       case 'chat':
@@ -129,6 +134,8 @@ function App() {
               setPerfilIdAlvo(idDono);
               setAbaAtiva('perfil');
             }}
+            onAbrirChat={abrirChat}
+            onAtualizar={recarregarContadores}
           />
         );
     }

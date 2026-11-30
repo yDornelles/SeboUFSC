@@ -1,15 +1,21 @@
 import { useState, useEffect } from 'react';
 
-export default function ModalItem({ item, onClose, usuarioLogado, onVerPerfil }) {
+export default function ModalItem({ item, onClose, usuarioLogado, onVerPerfil, onAbrirChat, onAtualizar }) {
   const [mensagem, setMensagem] = useState({ texto: '', erro: false });
   const [carregando, setCarregando] = useState(false);
   const [jaTemInteresse, setJaTemInteresse] = useState(false);
   const [imagemFalhou, setImagemFalhou] = useState(false);
+  const [comprando, setComprando] = useState(false);
+  const [chatDaCompra, setChatDaCompra] = useState(null); // id do chat liberado após a compra
+  const [statusLocal, setStatusLocal] = useState(item?.status);
 
   if (!item) return null;
 
   const idUsuarioAtual = usuarioLogado?.uid || usuarioLogado?.id;
   const ehDonoDoItem = idUsuarioAtual === item.usuarioId;
+  // Compra só para itens à venda (só venda ou troca e venda) que ainda estão disponíveis
+  const aceitaVenda = item.opcaoNegocio === 'SO_VENDA' || item.opcaoNegocio === 'TROCA_E_VENDA';
+  const podeComprar = !ehDonoDoItem && aceitaVenda && statusLocal === 'DISPONIVEL';
 
   // Verifica se o item já está na lista de interesses do usuário ao abrir o modal
   useEffect(() => {
@@ -61,6 +67,17 @@ export default function ModalItem({ item, onClose, usuarioLogado, onVerPerfil })
     return mapa[conservacao] || conservacao.replace('_', ' ').toLowerCase();
   };
 
+  const formatarStatus = (status) => {
+    const mapa = {
+      RESERVADO_PARA_VENDA: 'reservado para venda',
+      RESERVADO_PARA_TROCA: 'reservado para troca',
+      VENDIDO: 'vendido',
+      TROCADO: 'trocado',
+      REMOVIDO: 'removido'
+    };
+    return mapa[status] || status.toLowerCase();
+  };
+
   const formatarOpcaoNegocio = (opcao) => {
     if (!opcao) return '';
     const mapa = {
@@ -108,6 +125,39 @@ export default function ModalItem({ item, onClose, usuarioLogado, onVerPerfil })
       setMensagem({ texto: '❌ ' + erro.message, erro: true });
     } finally {
       setCarregando(false);
+    }
+  };
+
+  const handleComprar = async () => {
+    if (!idUsuarioAtual) {
+      setMensagem({ texto: 'Você precisa estar logado para comprar.', erro: true });
+      return;
+    }
+
+    setComprando(true);
+    setMensagem({ texto: '', erro: false });
+
+    try {
+      // Compra = proposta com um único item, entre o comprador e o dono do item
+      const response = await fetch('http://localhost:8080/api/propostas/criar', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ itemIds: [item.id], participanteIds: [idUsuarioAtual, item.usuarioId] })
+      });
+      const dados = await response.json();
+      if (!response.ok) throw new Error(dados.mensagem || 'Erro ao solicitar a compra.');
+
+      setStatusLocal('RESERVADO_PARA_VENDA');
+      setChatDaCompra(dados.chatId);
+      setMensagem({
+        texto: '✅ Item reservado para você! O vendedor foi notificado. Use o chat para combinar pagamento e entrega.',
+        erro: false
+      });
+      onAtualizar?.();
+    } catch (erro) {
+      setMensagem({ texto: '❌ ' + erro.message, erro: true });
+    } finally {
+      setComprando(false);
     }
   };
 
@@ -207,17 +257,44 @@ export default function ModalItem({ item, onClose, usuarioLogado, onVerPerfil })
             )}
 
             {!ehDonoDoItem ? (
-              <button 
-                onClick={handleToggleInteresse} 
-                disabled={carregando}
-                style={{
-                  width: '100%', padding: '12px', color: 'white', border: 'none', borderRadius: '6px', fontWeight: 'bold', fontSize: '16px', cursor: carregando ? 'not-allowed' : 'pointer',
-                  backgroundColor: jaTemInteresse ? '#dc2626' : '#1d4ed8', 
-                  transition: 'background-color 0.2s'
-                }}
-              >
-                {carregando ? 'Processando...' : (jaTemInteresse ? 'Remover Interesse' : 'Manifestar Interesse')}
-              </button>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                {chatDaCompra != null && (
+                  <button
+                    onClick={() => { onClose(); onAbrirChat?.(chatDaCompra); }}
+                    style={{ ...botaoModalStyle, backgroundColor: '#166534' }}
+                  >
+                    💬 Ir para o chat com o vendedor
+                  </button>
+                )}
+
+                {podeComprar && (
+                  <button
+                    onClick={handleComprar}
+                    disabled={comprando || carregando}
+                    style={{ ...botaoModalStyle, backgroundColor: '#166534', cursor: comprando ? 'not-allowed' : 'pointer' }}
+                  >
+                    {comprando ? 'Reservando...' : `Comprar por ${formatarPreco(item.preco, item.opcaoNegocio)}`}
+                  </button>
+                )}
+
+                {!podeComprar && chatDaCompra == null && statusLocal && statusLocal !== 'DISPONIVEL' && (
+                  <div style={{ padding: '12px', textAlign: 'center', backgroundColor: '#fef3c7', color: '#92400e', borderRadius: '6px', fontWeight: 'bold' }}>
+                    Este item não está mais disponível ({formatarStatus(statusLocal)}).
+                  </div>
+                )}
+
+                <button
+                  onClick={handleToggleInteresse}
+                  disabled={carregando}
+                  style={{
+                    ...botaoModalStyle,
+                    cursor: carregando ? 'not-allowed' : 'pointer',
+                    backgroundColor: jaTemInteresse ? '#dc2626' : '#1d4ed8',
+                  }}
+                >
+                  {carregando ? 'Processando...' : (jaTemInteresse ? 'Remover Interesse' : 'Manifestar Interesse')}
+                </button>
+              </div>
             ) : (
               <div style={{ padding: '12px', textAlign: 'center', backgroundColor: '#f3f4f6', color: '#6b7280', borderRadius: '6px', fontWeight: 'bold' }}>
                 Este item pertence a você.
@@ -232,6 +309,7 @@ export default function ModalItem({ item, onClose, usuarioLogado, onVerPerfil })
 
 const modalOverlayStyle = { position: 'fixed', top: 0, left: 0, right: 0, bottom: 0, backgroundColor: 'rgba(0, 0, 0, 0.6)', display: 'flex', justifyContent: 'center', alignItems: 'center', padding: '20px', zIndex: 1000 };
 const modalContentStyle = { backgroundColor: 'white', padding: '30px', borderRadius: '12px', maxWidth: '750px', width: '100%', maxHeight: '90vh', overflowY: 'auto', position: 'relative', boxShadow: '0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04)' };
+const botaoModalStyle = { width: '100%', padding: '12px', color: 'white', border: 'none', borderRadius: '6px', fontWeight: 'bold', fontSize: '16px', transition: 'background-color 0.2s' };
 const closeButtonStyle = { position: 'absolute', top: '15px', right: '15px', background: 'none', border: 'none', fontSize: '20px', color: '#6b7280', cursor: 'pointer' };
 const labelStyle = { display: 'block', fontSize: '12px', color: '#6b7280', textTransform: 'uppercase', fontWeight: 'bold' };
 const valorStyle = { display: 'block', fontSize: '16px', color: '#1f2937', marginTop: '2px' };

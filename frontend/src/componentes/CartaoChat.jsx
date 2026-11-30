@@ -64,7 +64,7 @@ function CartaoChat({ chat, meuId, onAbrir }) {
         </div>
 
         <div style={{ fontSize: '12px', color: '#6b7280', margin: '2px 0 6px 0', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-          Proposta #{chat.propostaId} · {titulos}
+          {chat.tipo === 'VENDA' ? 'Compra' : 'Proposta'} #{chat.propostaId} · {titulos}
         </div>
 
         <div style={{ fontSize: '13px', color: ultima ? '#374151' : '#9ca3af', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>

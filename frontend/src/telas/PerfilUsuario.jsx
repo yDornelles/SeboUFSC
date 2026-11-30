@@ -4,7 +4,7 @@ import { auth } from '../firebase';
 import CartaoItem from '../componentes/CartaoItem';
 import ModalItem from '../componentes/ModalItem'; 
 
-export default function PerfilUsuario({ usuarioLogado, perfilId, onEditarItem, onVerPerfil }) {
+export default function PerfilUsuario({ usuarioLogado, perfilId, onEditarItem, onVerPerfil, onAbrirChat, onAtualizar }) {
   const [usuario, setUsuario] = useState(null);
   const [interesses, setInteresses] = useState([]);
   const [meusItens, setMeusItens] = useState([]); 
@@ -285,6 +285,8 @@ export default function PerfilUsuario({ usuarioLogado, perfilId, onEditarItem, o
           usuarioLogado={usuarioLogado} 
           onClose={() => setItemSelecionado(null)} 
           onVerPerfil={onVerPerfil} 
+          onAbrirChat={onAbrirChat}
+          onAtualizar={() => { carregarDadosPerfil(); onAtualizar?.(); }}
         />
       )}
 

@@ -86,7 +86,9 @@ export default function ConversaChat({ usuario, chatId, onVoltar, onAtualizar })
   // acao: 'finalizar' (deu tudo certo) ou 'cancelar' (houve algum problema)
   const encerrar = async (acao) => {
     const aviso = acao === 'finalizar'
-      ? 'Confirma que a negociação deu certo? Os itens serão marcados como vendidos/trocados e o chat será encerrado.'
+      ? (ehVenda
+          ? 'Confirma que a venda foi concluída (pagamento recebido e item entregue)? O item será marcado como vendido e o chat será encerrado.'
+          : 'Confirma que a negociação deu certo? Os itens serão marcados como vendidos/trocados e o chat será encerrado.')
       : 'Cancelar a negociação devolve os itens ao catálogo, cancela a proposta para todos e encerra o chat. Deseja continuar?';
     if (!window.confirm(aviso)) return;
 
@@ -109,6 +111,7 @@ export default function ConversaChat({ usuario, chatId, onVoltar, onAtualizar })
 
   const possoFinalizar = chat?.ativo && chat.itens.some((i) => i.usuarioId === meuId);
   const possoCancelar = chat?.ativo;
+  const ehVenda = chat?.tipo === 'VENDA';
   const outros = chat?.participantes.filter((p) => p.id !== meuId) ?? [];
   const resultado = chat?.resultado ? RESULTADOS[chat.resultado] : null;
   const emblema = chat?.resultado === 'CONCLUIDA'
@@ -146,7 +149,7 @@ export default function ConversaChat({ usuario, chatId, onVoltar, onAtualizar })
                   <strong style={{ color: '#1f2937', fontSize: '16px', display: 'block', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {outros.map((p) => `@${p.nomeUsuario}`).join(', ') || 'Negociação'}
                   </strong>
-                  <span style={{ fontSize: '12px', color: '#6b7280' }}>Proposta #{chat.propostaId}</span>
+                  <span style={{ fontSize: '12px', color: '#6b7280' }}>{ehVenda ? 'Compra' : 'Proposta'} #{chat.propostaId}</span>
                 </div>
               </div>
               <span style={{ fontSize: '11px', fontWeight: 'bold', padding: '3px 10px', borderRadius: '999px', color: emblema.cor, backgroundColor: emblema.fundo, flexShrink: 0 }}>
@@ -255,7 +258,7 @@ export default function ConversaChat({ usuario, chatId, onVoltar, onAtualizar })
               <div style={{ display: 'flex', gap: '8px' }}>
                 {possoFinalizar && (
                   <button onClick={() => encerrar('finalizar')} style={{ ...botaoPequeno, backgroundColor: '#166534', color: 'white', border: '1px solid #166534' }}>
-                    ✔ Deu certo, finalizar
+                    {ehVenda ? '✔ Venda concluída' : '✔ Deu certo, finalizar'}
                   </button>
                 )}
                 {possoCancelar && (
