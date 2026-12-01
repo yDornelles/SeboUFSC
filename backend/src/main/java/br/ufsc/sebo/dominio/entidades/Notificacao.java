@@ -15,6 +15,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+// Tabela NOTIFICAÇÃO; id_usuario = destinatário, id_remetente = outro participante.
 @Entity
 @Table(name = "notificacao")
 public class Notificacao {
@@ -24,7 +25,6 @@ public class Notificacao {
     @Column(name = "id")
     private Integer idNotificacao;
 
-    // id_usuario = destinatário
     @JsonIgnore
     @ManyToOne(optional = false)
     @JoinColumn(name = "id_usuario", nullable = false)
@@ -50,7 +50,7 @@ public class Notificacao {
     private Date dataEnvio;
 
     protected Notificacao() {
-        // exigido pelo JPA
+
     }
 
     public Notificacao(Usuario destinatario, String mensagem) {

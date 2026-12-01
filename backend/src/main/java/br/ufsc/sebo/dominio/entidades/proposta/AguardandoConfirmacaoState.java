@@ -4,8 +4,10 @@ import br.ufsc.sebo.dominio.entidades.Usuario;
 import br.ufsc.sebo.dominio.entidades.item.OpcaoNegocio;
 import br.ufsc.sebo.dominio.entidades.item.StatusItem;
 
+// Estado inicial da proposta.
 public class AguardandoConfirmacaoState implements EstadoProposta {
 
+    // registrarAceite: [faltam aceites] permanece; [todos aceitaram] vai para Confirmada.
     @Override
     public void aceitar(Proposta proposta, Usuario usuario) {
         boolean participante = proposta.getParticipantes().stream()
@@ -14,6 +16,7 @@ public class AguardandoConfirmacaoState implements EstadoProposta {
             throw new IllegalArgumentException("Você não faz parte desta proposta.");
         }
 
+        // Item indisponível cancela a proposta (Cancelada).
         boolean todosDisponiveis = proposta.getItens().stream()
             .allMatch(i -> i.getStatus() == StatusItem.DISPONIVEL);
         if (!todosDisponiveis) {
@@ -22,8 +25,9 @@ public class AguardandoConfirmacaoState implements EstadoProposta {
             throw new IllegalArgumentException("Um dos itens desta proposta não está mais disponível. A proposta foi cancelada.");
         }
 
+        // Revalida a opção de negócio: o dono pode ter editado o item.
         if (proposta.ehVenda()) {
-            // O dono pode ter editado o item para "só troca" depois que a solicitação de compra foi criada
+
             boolean vendavel = proposta.getItens().stream()
                 .allMatch(i -> i.getOpcaoNegocio() != OpcaoNegocio.SO_TROCA);
             if (!vendavel) {
@@ -32,7 +36,7 @@ public class AguardandoConfirmacaoState implements EstadoProposta {
                 throw new IllegalArgumentException("Este item agora é só para troca e não pode mais ser comprado. A proposta foi cancelada.");
             }
         } else {
-            // O dono pode ter editado um item para "só venda" depois que a proposta de troca foi criada
+
             boolean todosTrocaveis = proposta.getItens().stream()
                 .allMatch(i -> i.getOpcaoNegocio() != OpcaoNegocio.SO_VENDA);
             if (!todosTrocaveis) {
@@ -42,6 +46,7 @@ public class AguardandoConfirmacaoState implements EstadoProposta {
             }
         }
 
+        // Ao completar os aceites: Confirmada e itens Disponivel -> ReservadoPara(Troca/Venda).
         proposta.registrarAceite(usuario);
 
         if (proposta.verificarAceites()) {
@@ -52,6 +57,7 @@ public class AguardandoConfirmacaoState implements EstadoProposta {
         }
     }
 
+    // recusarProposta(): vai para Cancelada.
     @Override
     public void recusar(Proposta proposta, Usuario usuario) {
         boolean participante = proposta.getParticipantes().stream()

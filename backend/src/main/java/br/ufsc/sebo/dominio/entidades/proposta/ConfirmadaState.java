@@ -2,6 +2,7 @@ package br.ufsc.sebo.dominio.entidades.proposta;
 
 import br.ufsc.sebo.dominio.entidades.Usuario;
 
+// Só sai daqui via chat: Concluida (finalizar) ou Cancelada (reportar problema).
 public class ConfirmadaState implements EstadoProposta {
 
     @Override

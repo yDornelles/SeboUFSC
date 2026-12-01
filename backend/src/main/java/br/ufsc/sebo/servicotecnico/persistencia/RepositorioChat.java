@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 import br.ufsc.sebo.dominio.entidades.Chat;
 
+// Tabelas CHAT e MENSAGEM.
 public interface RepositorioChat extends JpaRepository<Chat, Integer> {
 
     Optional<Chat> findByProposta_IdProposta(Integer idProposta);

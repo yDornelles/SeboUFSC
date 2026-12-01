@@ -41,7 +41,6 @@ public record RespostaChat(
             ? null
             : RespostaMensagem.de(historico.get(historico.size() - 1));
 
-        // null = em andamento; CONCLUIDA = finalizada com sucesso; CANCELADA = proposta cancelada
         String resultado = null;
         if (proposta.getStatus() == StatusProposta.CANCELADA) {
             resultado = "CANCELADA";

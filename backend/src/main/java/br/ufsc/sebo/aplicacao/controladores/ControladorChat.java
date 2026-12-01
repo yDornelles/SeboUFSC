@@ -22,6 +22,7 @@ import br.ufsc.sebo.dominio.servico.ServicoChat;
 import br.ufsc.sebo.dominio.servico.ServicoUsuario;
 import jakarta.validation.Valid;
 
+// API do chat: mensagens, finalizar e cancelar a negociação.
 @RestController
 @RequestMapping("/api/chats")
 @CrossOrigin(origins = "*")
@@ -35,7 +36,6 @@ public class ControladorChat {
         this.servicoUsuario = servicoUsuario;
     }
 
-    // Extra: aba "Chat" lista todas as conversas de que o usuário participa
     @GetMapping("/usuario/{usuarioId}")
     public List<RespostaChat> listarChatsDoUsuario(@PathVariable String usuarioId) {
         return servicoChat.listarPorUsuario(usuarioId).stream()
@@ -43,7 +43,6 @@ public class ControladorChat {
             .collect(Collectors.toList());
     }
 
-    // Extra: detalhes de uma conversa (itens, participantes, status)
     @GetMapping("/{chatId}")
     public ResponseEntity<?> buscarChat(@PathVariable Integer chatId) {
         try {
@@ -76,7 +75,7 @@ public class ControladorChat {
         }
     }
 
-    // Extra em relação ao diagrama: cancelar a negociação (statechart da proposta: reportarProblema)
+    // reportarProblema() do statechart da proposta.
     @PutMapping("/{chatId}/cancelar")
     public ResponseEntity<?> cancelarTransacao(@PathVariable Integer chatId, @Valid @RequestBody SolicitaFinalizacao req) {
         try {
@@ -87,7 +86,7 @@ public class ControladorChat {
         }
     }
 
-    // Extra em relação ao diagrama: opção para o vendedor/trocador finalizar a transação (US 2)
+    // confirmarEntrega() do statechart da proposta.
     @PutMapping("/{chatId}/finalizar")
     public ResponseEntity<?> finalizarTransacao(@PathVariable Integer chatId, @Valid @RequestBody SolicitaFinalizacao req) {
         try {

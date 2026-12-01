@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 import br.ufsc.sebo.dominio.entidades.proposta.Proposta;
 import br.ufsc.sebo.dominio.entidades.proposta.StatusProposta;
 
+// Tabelas PROPOSTA, USUARIO X PROPOSTA e ITEM X PROPOSTA.
 public interface RepositorioProposta extends JpaRepository<Proposta, Integer> {
 
     List<Proposta> findByStatus(StatusProposta status);
@@ -22,7 +23,6 @@ public interface RepositorioProposta extends JpaRepository<Proposta, Integer> {
     List<Proposta> buscarPorItemEStatus(@Param("itemId") Integer itemId,
                                         @Param("status") StatusProposta status);
 
-    // Usado para impedir a exclusão de usuários que já participaram de propostas
     @Query("SELECT COUNT(pa) FROM ParticipacaoProposta pa WHERE pa.usuario.id = :usuarioId")
     long contarParticipacoesDoUsuario(@Param("usuarioId") String usuarioId);
 }

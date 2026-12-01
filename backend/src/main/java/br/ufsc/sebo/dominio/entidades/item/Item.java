@@ -15,6 +15,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+// Tabela ITEM; 'status' segue o statechart do item.
 @Entity
 @Table(name = "item")
 public class Item {
@@ -24,11 +25,11 @@ public class Item {
     @Column(name = "id")
     private Integer id;
 
-    // Coluna id_usuario: é por aqui que se grava o dono do item
+    // ITEM.ID_USUARIO (FK): dono do item.
     @Column(name = "id_usuario", nullable = false, length = 128)
     private String usuarioId;
 
-    // Mesma coluna, só leitura: permite Usuario.itensCadastrados (mappedBy = "usuario")
+    // Mesma coluna, somente leitura (lado inverso de Usuario.itensCadastrados).
     @JsonIgnore
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "id_usuario", insertable = false, updatable = false)
@@ -67,7 +68,7 @@ public class Item {
     private String imagem;
 
     protected Item() {
-        // exigido pelo JPA
+
     }
 
     public Item(String usuarioId, String titulo, TipoMidia tipoMidia, String autor, String editora,
@@ -111,7 +112,7 @@ public class Item {
     public void setDescricao(String descricao) { this.descricao = descricao; }
     public void setImagem(String imagem) { this.imagem = imagem; }
 
-    // Igualdade pelo id (padrão JPA); hashCode constante porque o id só existe depois do INSERT
+    // Igualdade pelo id.
     @Override
     public boolean equals(Object o) {
         if (this == o) return true;

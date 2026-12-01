@@ -9,8 +9,6 @@ import br.ufsc.sebo.dominio.entidades.Usuario;
 import br.ufsc.sebo.servicotecnico.persistencia.RepositorioProposta;
 import br.ufsc.sebo.servicotecnico.persistencia.RepositorioUsuario;
 
-// noRollbackFor: as regras de negócio lançam IllegalArgumentException e o comportamento
-// sempre foi "o que já foi feito antes do erro fica" (ex.: proposta cancelada por item indisponível)
 @Service
 @Transactional(noRollbackFor = IllegalArgumentException.class)
 public class ServicoUsuario {
@@ -45,7 +43,6 @@ public class ServicoUsuario {
             .orElseThrow(() -> new IllegalArgumentException("Usuário não encontrado."));
     }
 
-    // Usado pelo AlgTrocas: dono inexistente não é erro, só não entra no ciclo
     public Usuario buscarPorIdOuNull(String id) {
         return repositorio.findById(id).orElse(null);
     }
@@ -66,13 +63,13 @@ public class ServicoUsuario {
     public void deletarUsuario(String id) {
         Usuario usuario = buscarPorId(id);
 
-        // Quem já participou de propostas (e de chats) não pode ser excluído: o banco também bloqueia (RESTRICT)
+        // Quem já participou de proposta não pode ser excluído (FK RESTRICT).
         if (repositorioProposta.contarParticipacoesDoUsuario(id) > 0) {
             throw new IllegalArgumentException(
                 "Não é possível excluir a conta: o usuário participa ou já participou de propostas.");
         }
 
-        // Itens, interesses e notificações do usuário saem junto (ON DELETE CASCADE)
+        // Itens, interesses e notificações saem junto (ON DELETE CASCADE).
         repositorio.delete(usuario);
     }
 

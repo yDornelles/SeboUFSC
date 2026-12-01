@@ -26,7 +26,6 @@ import br.ufsc.sebo.dominio.entidades.item.TipoMidia;
 @Transactional
 class ServicoItemTest {
 
-    // Nenhum e-mail real é enviado
     @MockitoBean
     private JavaMailSender javaMailSender;
 

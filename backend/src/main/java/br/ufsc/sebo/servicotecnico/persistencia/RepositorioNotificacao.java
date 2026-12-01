@@ -9,6 +9,7 @@ import org.springframework.data.repository.query.Param;
 
 import br.ufsc.sebo.dominio.entidades.Notificacao;
 
+// Tabela NOTIFICAÇÃO.
 public interface RepositorioNotificacao extends JpaRepository<Notificacao, Integer> {
 
     @Query("SELECT n FROM Notificacao n WHERE n.destinatario.id = :usuarioId ORDER BY n.idNotificacao DESC")

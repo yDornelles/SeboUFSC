@@ -6,6 +6,7 @@ import java.util.Objects;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 
+// Chave composta (ID_USUARIO, ID_PROPOSTA).
 @Embeddable
 public class ParticipacaoPropostaId implements Serializable {
 

@@ -28,13 +28,11 @@ import br.ufsc.sebo.dominio.entidades.item.TipoMidia;
 import br.ufsc.sebo.dominio.entidades.proposta.Proposta;
 import br.ufsc.sebo.dominio.entidades.proposta.StatusProposta;
 
-/** Fluxo de compra: solicitar a compra reserva o item, notifica o vendedor e libera o chat. */
 @SpringBootTest
 @ActiveProfiles("test")
 @Transactional
 class ServicoPropostaVendaTest {
 
-    // Nenhum e-mail real é enviado
     @MockitoBean
     private JavaMailSender javaMailSender;
 
@@ -163,7 +161,7 @@ class ServicoPropostaVendaTest {
         assertEquals(StatusItem.DISPONIVEL, item.getStatus());
         assertEquals(StatusProposta.CANCELADA, proposta.getStatus());
         assertFalse(proposta.getChatSessao().estaAtivo());
-        // Disponível de novo: outra pessoa já consegue comprar
+
         assertEquals(StatusItem.RESERVADO_PARA_VENDA, comprar(outroComprador, item).getItens().get(0).getStatus());
     }
 }

@@ -18,11 +18,11 @@ import jakarta.persistence.ManyToMany;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.Table;
 
+// Tabela USUARIO; id = UID do Firebase.
 @Entity
 @Table(name = "usuario")
 public class Usuario {
 
-    // UID do Firebase: gerado pelo Firebase Auth, por isso não tem @GeneratedValue
     @Id
     @Column(name = "id", length = 128, nullable = false)
     private String id;
@@ -39,13 +39,12 @@ public class Usuario {
     @Column(nullable = false, unique = true)
     private String email;
 
-    // Lado inverso de Item.usuario (a coluna id_usuario é da tabela item)
     @JsonIgnore
     @OneToMany(mappedBy = "usuario")
     private List<Item> itensCadastrados = new ArrayList<>();
 
-    // Tabela de junção "interesse" (id_usuario, id_item)
     @JsonIgnore
+    // Tabela INTERESSE (ID_USUARIO, ID_ITEM).
     @ManyToMany
     @JoinTable(name = "interesse",
         joinColumns = @JoinColumn(name = "id_usuario"),
@@ -57,7 +56,7 @@ public class Usuario {
     private List<Notificacao> notificacoes = new ArrayList<>();
 
     protected Usuario() {
-        // exigido pelo JPA
+
     }
 
     public Usuario(String id, String nome, String sobrenome, String nomeUsuario, String email) {
@@ -80,7 +79,7 @@ public class Usuario {
     public void setEmail(String email) { this.email = email; }
 
     public List<Item> getItensCadastrados() { return itensCadastrados; }
-    // Cópia: quem usa só lê; mudanças passam por adicionarInteresse/removerInteresse
+
     public List<Item> getItensInteresse() { return new ArrayList<>(itensInteresse); }
     public List<Notificacao> getNotificacoes() { return notificacoes; }
 

@@ -39,7 +39,7 @@ public class RespostaItemPublico {
 
     public Integer getId() { return id; }
     public String getUsuarioId() { return usuarioId; }
-    public String getNomeProprietario() { return nomeProprietario; } 
+    public String getNomeProprietario() { return nomeProprietario; }
     public String getTitulo() { return titulo; }
     public TipoMidia getTipoMidia() { return tipoMidia; }
     public String getAutor() { return autor; }

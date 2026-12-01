@@ -12,6 +12,7 @@ import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
 
+// Tabela MENSAGEM; id_usuario = remetente.
 @Entity
 @Table(name = "mensagem")
 public class Mensagem {
@@ -27,7 +28,6 @@ public class Mensagem {
     @Column(name = "data", nullable = false)
     private Date dataHora;
 
-    // id_usuario = remetente
     @ManyToOne(optional = false)
     @JoinColumn(name = "id_usuario", nullable = false)
     private Usuario remetente;
@@ -37,7 +37,7 @@ public class Mensagem {
     private Chat chat;
 
     protected Mensagem() {
-        // exigido pelo JPA
+
     }
 
     public Mensagem(String texto, Date dataHora, Usuario remetente, Chat chat) {

@@ -63,7 +63,7 @@ public class RespostaProposta {
                     .filter(i -> u.getId().equals(i.getUsuarioId()))
                     .map(Item::getId)
                     .collect(Collectors.toList());
-                // Na venda o comprador recebe o item do vendedor, mesmo sem ter marcado interesse nele
+
                 List<Integer> recebe = proposta.getItens().stream()
                     .filter(i -> !u.getId().equals(i.getUsuarioId())
                         && (proposta.ehVenda() || idsInteresse.contains(i.getId())))
@@ -82,7 +82,7 @@ public class RespostaProposta {
     }
 
     public Integer getId() { return id; }
-    // VENDA (compra de um único item) ou TROCA
+
     public String getTipo() { return tipo; }
     public Date getData() { return data; }
     public StatusProposta getStatus() { return status; }

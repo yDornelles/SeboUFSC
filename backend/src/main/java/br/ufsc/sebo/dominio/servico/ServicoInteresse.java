@@ -32,6 +32,7 @@ public class ServicoInteresse {
         this.servicoProposta = servicoProposta;
     }
 
+    // Grava INTERESSE, notifica o dono e, se fechar um ciclo (AlgTrocas), cria a proposta de troca.
     public Proposta adicionarInteresse(String usuarioId, Integer itemId) {
         Item item = servicoItem.buscarPorId(itemId);
 

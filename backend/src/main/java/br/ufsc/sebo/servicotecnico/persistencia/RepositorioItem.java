@@ -11,9 +11,9 @@ import org.springframework.data.repository.query.Param;
 import br.ufsc.sebo.dominio.entidades.item.Item;
 import br.ufsc.sebo.dominio.entidades.item.StatusItem;
 
+// Tabelas ITEM e INTERESSE; REMOVIDO fica fora das consultas.
 public interface RepositorioItem extends JpaRepository<Item, Integer> {
 
-    // Itens removidos (REMOVIDO) continuam no banco, mas somem das consultas do catálogo
     List<Item> findByStatusNot(StatusItem status);
 
     List<Item> findByStatus(StatusItem status);
@@ -22,7 +22,6 @@ public interface RepositorioItem extends JpaRepository<Item, Integer> {
 
     Optional<Item> findByIdAndStatusNot(Integer id, StatusItem status);
 
-    // Ao remover um item, ele sai da lista de interesse de todos os usuários
     @Modifying
     @Query(value = "DELETE FROM interesse WHERE id_item = :itemId", nativeQuery = true)
     void removerInteressesDoItem(@Param("itemId") Integer itemId);

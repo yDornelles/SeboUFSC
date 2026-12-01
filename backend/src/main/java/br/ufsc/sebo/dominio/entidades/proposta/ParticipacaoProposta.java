@@ -10,10 +10,7 @@ import jakarta.persistence.ManyToOne;
 import jakarta.persistence.MapsId;
 import jakarta.persistence.Table;
 
-/**
- * Linha da tabela usuario_proposta: um participante da proposta e se ele já aceitou.
- * aceitou = true significa que o usuário está em Proposta.aceites.
- */
+// Tabela USUARIO X PROPOSTA.
 @Entity
 @Table(name = "usuario_proposta")
 public class ParticipacaoProposta {
@@ -35,7 +32,7 @@ public class ParticipacaoProposta {
     private boolean aceitou;
 
     protected ParticipacaoProposta() {
-        // exigido pelo JPA
+
     }
 
     public ParticipacaoProposta(Proposta proposta, Usuario usuario) {

@@ -21,6 +21,7 @@ import br.ufsc.sebo.dominio.servico.ServicoItem;
 import br.ufsc.sebo.dominio.servico.ServicoProposta;
 import jakarta.validation.Valid;
 
+// API de propostas; delega ao ServicoProposta (State/Observer).
 @RestController
 @RequestMapping("/api/propostas")
 @CrossOrigin(origins = "*")
@@ -60,6 +61,7 @@ public class ControladorProposta {
         }
     }
 
+    // responder() do diagrama de classes (aceitar/recusar).
     @PutMapping("/{propostaId}/responder")
     public ResponseEntity<?> responderProposta(@PathVariable Integer propostaId,
                                                @Valid @RequestBody SolicitaRespostaProposta req) {

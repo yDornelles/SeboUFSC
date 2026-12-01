@@ -108,7 +108,7 @@ function App() {
               setPropostaIdAlvo(id);
               setAbaAtiva('propostas');
             }}
-            onVerPerfil={(idDono) => { // <-- ADICIONADO AQUI: Permite abrir o perfil direto da notificação
+            onVerPerfil={(idDono) => {
               setPerfilIdAlvo(idDono);
               setAbaAtiva('perfil');
             }}

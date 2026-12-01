@@ -2,6 +2,7 @@ package br.ufsc.sebo.dominio.entidades.proposta;
 
 import br.ufsc.sebo.dominio.entidades.Usuario;
 
+// Estado final: não aceita novas respostas.
 public class CanceladaState implements EstadoProposta {
 
     @Override

@@ -11,6 +11,7 @@ import br.ufsc.sebo.dominio.entidades.proposta.Proposta;
 import br.ufsc.sebo.dominio.entidades.proposta.PropostaObserver;
 import br.ufsc.sebo.dominio.entidades.proposta.StatusProposta;
 
+// Observer de Proposta: avisa os participantes por e-mail a cada mudança de status.
 @Service
 public class ServicoEmail implements PropostaObserver {
 
@@ -33,6 +34,7 @@ public class ServicoEmail implements PropostaObserver {
         }
     }
 
+    // Observer.update: texto de troca ou de venda conforme o status.
     @Override
     public void onPropostaAtualizada(Proposta proposta) {
         if (proposta.ehVenda()) {

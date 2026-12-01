@@ -20,9 +20,7 @@ import br.ufsc.sebo.dominio.entidades.proposta.PropostaObserver;
 import br.ufsc.sebo.dominio.entidades.proposta.StatusProposta;
 import br.ufsc.sebo.servicotecnico.persistencia.RepositorioProposta;
 
-// noRollbackFor: quando um aceite revela que um item não está mais disponível, a proposta é
-// cancelada (e os observers avisam todo mundo) e só depois a IllegalArgumentException é lançada.
-// Sem isso o cancelamento seria desfeito junto com a exceção.
+// Casos de uso da proposta. noRollbackFor: o cancelamento por item indisponível deve ser gravado mesmo com a exceção.
 @Service
 @Transactional(noRollbackFor = IllegalArgumentException.class)
 public class ServicoProposta {
@@ -30,6 +28,7 @@ public class ServicoProposta {
     private final RepositorioProposta repositorio;
     private final ServicoItem servicoItem;
     private final ServicoUsuario servicoUsuario;
+    // Observers injetados pelo Spring (Chat, Notificação, E-mail).
     private final List<PropostaObserver> observadores;
 
     public ServicoProposta(RepositorioProposta repositorio, ServicoItem servicoItem,
@@ -50,6 +49,7 @@ public class ServicoProposta {
         return registrarProposta(itens, participantes);
     }
 
+    // Cria a proposta em AguardandoConfirmacao; compra é confirmada na hora, troca aguarda os aceites.
     public Proposta registrarProposta(List<Item> itensEnvolvidos, List<Usuario> participantes) {
         Proposta existente = buscarPendenteComMesmosItens(itensEnvolvidos);
         if (existente != null) {
@@ -61,7 +61,7 @@ public class ServicoProposta {
             itensEnvolvidos, participantes, null);
 
         if (proposta.ehVenda()) {
-            // Valida antes de registrar: uma compra inválida não deixa rastro nem notifica ninguém
+
             validarCompra(proposta);
         }
 
@@ -78,10 +78,7 @@ public class ServicoProposta {
         return proposta;
     }
 
-    /**
-     * Compra: o item precisa estar DISPONIVEL e aceitar venda (SO_VENDA ou TROCA_E_VENDA),
-     * e os participantes são exatamente o comprador e o dono do item.
-     */
+    // Compra: item disponível, vendável e só comprador + vendedor.
     private void validarCompra(Proposta proposta) {
         Item item = proposta.getItens().get(0);
         List<Usuario> participantes = proposta.getParticipantes();
@@ -101,11 +98,7 @@ public class ServicoProposta {
         }
     }
 
-    /**
-     * A compra não depende de resposta do vendedor: a solicitação do comprador já reserva o item.
-     * Os dois aceites são registrados em seguida, o que leva a proposta a CONFIRMADA
-     * (item RESERVADO_PARA_VENDA) e dispara os observers: chat exclusivo, notificação e e-mail.
-     */
+    // Venda: aceites automáticos levam a Confirmada e o item a ReservadoParaVenda.
     private void confirmarCompra(Proposta proposta) {
         Item item = proposta.getItens().get(0);
         Usuario comprador = proposta.getParticipantes().stream()
@@ -120,10 +113,10 @@ public class ServicoProposta {
         proposta.aceitar(comprador);
         proposta.aceitar(vendedor);
 
-        // Quem estava em propostas de troca pendentes com este item deixa de poder concluí-las
         cancelarPendentesConflitantes(proposta);
     }
 
+    // responder() do diagrama: aceita ou recusa.
     public Proposta responderProposta(Integer propostaId, String usuarioId, boolean aceite) {
         Proposta proposta = buscarPorId(propostaId);
         Usuario usuario = servicoUsuario.buscarPorId(usuarioId);
@@ -154,11 +147,7 @@ public class ServicoProposta {
         return propostas;
     }
 
-    /**
-     * Os observers (chat, notificação, e-mail) não são gravados no banco: toda proposta
-     * carregada do repositório precisa recebê-los de volta antes de aceitar/recusar/cancelar.
-     * É idempotente. Também é usado pelo ServicoChat ao cancelar uma transação.
-     */
+    // Observer: reanexa os observers (não persistidos) à proposta carregada do banco.
     public void anexarObservadores(Proposta proposta) {
         if (observadores != null) {
             observadores.forEach(proposta::adicionarObservador);
@@ -176,6 +165,7 @@ public class ServicoProposta {
             .orElse(null);
     }
 
+    // Item removido: recusa as propostas pendentes que o envolvem.
     public void cancelarPendentesComItem(Item item) {
         for (Proposta pendente : repositorio.buscarPorItemEStatus(item.getId(), StatusProposta.AGUARDANDO_CONFIRMACAO)) {
             anexarObservadores(pendente);
@@ -183,11 +173,11 @@ public class ServicoProposta {
         }
     }
 
+    // Proposta confirmada reservou os itens: recusa as outras pendentes com eles.
     public void cancelarPendentesConflitantes(Proposta confirmada) {
         Set<Integer> idsConfirmados = new HashSet<>();
         confirmada.getItens().forEach(i -> idsConfirmados.add(i.getId()));
 
-        // Propostas pendentes (de qualquer item reservado) sem repetir nenhuma
         Map<Integer, Proposta> conflitantes = new LinkedHashMap<>();
         for (Integer itemId : idsConfirmados) {
             for (Proposta outra : repositorio.buscarPorItemEStatus(itemId, StatusProposta.AGUARDANDO_CONFIRMACAO)) {

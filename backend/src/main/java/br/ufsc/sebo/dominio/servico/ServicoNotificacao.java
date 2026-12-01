@@ -13,6 +13,7 @@ import br.ufsc.sebo.dominio.entidades.proposta.PropostaObserver;
 import br.ufsc.sebo.dominio.entidades.proposta.StatusProposta;
 import br.ufsc.sebo.servicotecnico.persistencia.RepositorioNotificacao;
 
+// Observer de Proposta: grava NOTIFICAÇÃO para cada participante e envia e-mail.
 @Service
 @Transactional(noRollbackFor = IllegalArgumentException.class)
 public class ServicoNotificacao implements PropostaObserver {
@@ -52,6 +53,7 @@ public class ServicoNotificacao implements PropostaObserver {
         repositorio.marcarTodasComoLidas(usuarioId);
     }
 
+    // Observer.update: só reage a CONFIRMADA e CANCELADA.
     @Override
     public void onPropostaAtualizada(Proposta proposta) {
         StatusProposta status = proposta.getStatus();
@@ -64,7 +66,6 @@ public class ServicoNotificacao implements PropostaObserver {
                 ? mensagemDeVenda(proposta, participante, status)
                 : mensagemDeTroca(status);
 
-            // O remetente é o outro participante da proposta (o comprador, na notificação do vendedor)
             Usuario remetente = proposta.getParticipantes().stream()
                 .filter(u -> !u.getId().equals(participante.getId()))
                 .findFirst()
@@ -80,7 +81,6 @@ public class ServicoNotificacao implements PropostaObserver {
             : "A proposta de troca foi cancelada ou recusada.";
     }
 
-    // Venda: o vendedor é o dono do único item da proposta; o comprador é o outro participante
     private String mensagemDeVenda(Proposta proposta, Usuario destinatario, StatusProposta status) {
         Item item = proposta.getItens().get(0);
         boolean destinatarioEhVendedor = destinatario.getId().equals(item.getUsuarioId());

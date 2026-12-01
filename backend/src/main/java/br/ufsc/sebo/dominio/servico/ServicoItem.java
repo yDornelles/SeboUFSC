@@ -25,6 +25,7 @@ public class ServicoItem {
         this.servicoUsuario = servicoUsuario;
     }
 
+    // Item nasce Disponivel (estado inicial do statechart).
     public Item cadastrarItem(String usuarioId, String titulo, TipoMidia tipoMidia,
         String autor, String editora, StatusItem status,
         EstadoConservacao estadoConservacao, OpcaoNegocio opcaoNegocio,
@@ -36,7 +37,6 @@ public class ServicoItem {
             throw new IllegalArgumentException("Um novo item não pode ser cadastrado com status diferente de DISPONIVEL.");
         }
 
-        // O dono precisa existir (id_usuario é FK no banco)
         servicoUsuario.buscarPorId(usuarioId);
 
         Item novoItem = repositorio.save(new Item(usuarioId, titulo, tipoMidia, autor, editora,
@@ -73,8 +73,7 @@ public class ServicoItem {
         return itemExistente;
     }
 
-    // Statechart do item: só um item DISPONIVEL pode ser removido (vai para REMOVIDO).
-    // A linha continua no banco (histórico de propostas), mas some do catálogo e dos interesses.
+    // removerItem(): Disponivel -> Removido; a linha fica no banco como histórico.
     public Item removerItem(Integer id, String usuarioId) {
         Item item = buscarPorId(id);
 
@@ -92,6 +91,7 @@ public class ServicoItem {
         return item;
     }
 
+    // Regras de preço (máx. R$ 500) e descrição.
     private void validarRegrasDeNegocio(OpcaoNegocio opcaoNegocio, double preco, String descricao) {
         if (opcaoNegocio == OpcaoNegocio.SO_TROCA && preco > 0) {
             throw new IllegalArgumentException("Preço deve ser zero para itens de troca.");
@@ -118,7 +118,7 @@ public class ServicoItem {
         return repositorio.findByStatus(StatusItem.DISPONIVEL);
     }
 
-    // Item removido (REMOVIDO) é tratado como inexistente
+    // Item REMOVIDO é tratado como inexistente.
     public Item buscarPorId(Integer id) {
         return repositorio.findByIdAndStatusNot(id, StatusItem.REMOVIDO)
             .orElseThrow(() -> new IllegalArgumentException("Item não encontrado."));

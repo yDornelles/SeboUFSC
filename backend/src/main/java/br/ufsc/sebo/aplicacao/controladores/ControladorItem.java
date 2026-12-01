@@ -29,6 +29,7 @@ import br.ufsc.sebo.dominio.servico.ServicoItem;
 import br.ufsc.sebo.dominio.servico.ServicoProposta;
 import jakarta.validation.Valid;
 
+// API de itens (tabela ITEM).
 @RestController
 @RequestMapping("/api/itens")
 @CrossOrigin(origins = "*")
@@ -51,11 +52,11 @@ public class ControladorItem {
             OpcaoNegocio negocio = OpcaoNegocio.valueOf(req.getOpcaoNegocio().toUpperCase());
 
             Item itemSalvo = servico.cadastrarItem(
-                req.getUsuarioId(), req.getTitulo(), midia, req.getAutor(), 
-                req.getEditora(), status, estado, negocio, 
+                req.getUsuarioId(), req.getTitulo(), midia, req.getAutor(),
+                req.getEditora(), status, estado, negocio,
                 req.getPreco(), req.getDescricao(), req.getImagem()
             );
-            
+
             return ResponseEntity.ok(new RespostaItem(itemSalvo.getId(), "Item cadastrado com sucesso!"));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(new RespostaItem(null, e.getMessage()));
@@ -94,23 +95,23 @@ public class ControladorItem {
             OpcaoNegocio negocio = OpcaoNegocio.valueOf(req.getOpcaoNegocio().toUpperCase());
 
             Item itemAtualizado = servico.atualizarItem(
-                id, req.getUsuarioId(), req.getTitulo(), midia, req.getAutor(), 
-                req.getEditora(), estado, negocio, 
+                id, req.getUsuarioId(), req.getTitulo(), midia, req.getAutor(),
+                req.getEditora(), estado, negocio,
                 req.getPreco(), req.getDescricao(), req.getImagem()
             );
-            
+
             return ResponseEntity.ok(new RespostaItem(itemAtualizado.getId(), "Item atualizado com sucesso!"));
         } catch (IllegalArgumentException e) {
             return ResponseEntity.badRequest().body(new RespostaItem(null, e.getMessage()));
         }
     }
 
-    // Statechart do item: removerItem()
+    // removerItem() do statechart do item.
     @DeleteMapping("/{id}")
     public ResponseEntity<RespostaItem> excluirItem(@PathVariable Integer id, @RequestParam String usuarioId) {
         try {
             Item removido = servico.removerItem(id, usuarioId);
-            // propostas de troca ainda pendentes com esse item são canceladas
+
             servicoProposta.cancelarPendentesComItem(removido);
             return ResponseEntity.ok(new RespostaItem(removido.getId(), "Item excluído com sucesso!"));
         } catch (IllegalArgumentException e) {

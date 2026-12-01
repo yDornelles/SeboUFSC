@@ -6,6 +6,7 @@ import java.util.stream.Collectors;
 
 import br.ufsc.sebo.dominio.entidades.item.Item;
 
+// Filtros em memória sobre itens; não é tabela.
 public class Catalogo {
     private List<Item> itensAcervo;
 

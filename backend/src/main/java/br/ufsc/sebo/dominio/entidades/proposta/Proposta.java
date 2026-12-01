@@ -28,6 +28,7 @@ import jakarta.persistence.PostLoad;
 import jakarta.persistence.Table;
 import jakarta.persistence.Transient;
 
+// Tabela PROPOSTA. É o Subject do Observer e o contexto do State (diagramas de classes).
 @Entity
 @Table(name = "proposta")
 public class Proposta {
@@ -44,35 +45,35 @@ public class Proposta {
     @Column(nullable = false, length = 30)
     private StatusProposta status;
 
-    // State pattern e Observer não são persistidos: o estado é reconstruído a partir de "status"
+    // State: estado atual; não é persistido, é reconstruído a partir de 'status'.
     @JsonIgnore
     @Transient
     private EstadoProposta estado;
 
+    // Observer: ServicoChat, ServicoNotificacao e ServicoEmail; não persistido.
     @JsonIgnore
     @Transient
     private List<PropostaObserver> observadores = new ArrayList<>();
 
-    // Tabela usuario_proposta (participantes + aceitou)
+    // Tabela USUARIO X PROPOSTA (participantes e 'aceitou').
     @JsonIgnore
     @OneToMany(mappedBy = "proposta", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<ParticipacaoProposta> participacoes = new ArrayList<>();
 
-    // Tabela item_proposta
+    // Tabela ITEM X PROPOSTA.
     @ManyToMany
     @JoinTable(name = "item_proposta",
         joinColumns = @JoinColumn(name = "id_proposta"),
         inverseJoinColumns = @JoinColumn(name = "id_item"))
     private List<Item> itensEnvolvidos = new ArrayList<>();
 
-    // O chat não vai no JSON da proposta (ela aparece dentro de cada notificação); o front usa chatId/chatAtivo do RespostaProposta
-    // Lado inverso: a FK está em chat.id_proposta
+    // Chat da proposta (CHAT.ID_PROPOSTA); criado quando ela é confirmada.
     @JsonIgnore
     @OneToOne(mappedBy = "proposta", fetch = FetchType.LAZY)
     private Chat chatSessao;
 
     protected Proposta() {
-        // exigido pelo JPA
+
     }
 
     public Proposta(Date data, StatusProposta status, List<Item> itensEnvolvidos,
@@ -86,7 +87,7 @@ public class Proposta {
         restaurarEstado();
     }
 
-    // Reconstrói o State pattern: ao carregar do banco só "status" é persistido
+    // Recria o State a partir de 'status' ao carregar do banco.
     @PostLoad
     private void restaurarEstado() {
         if (status == null) {
@@ -105,6 +106,7 @@ public class Proposta {
         }
     }
 
+    // State: responder(aceite = true) do diagrama.
     public void aceitar(Usuario usuario) {
         if (this.estado == null) {
             restaurarEstado();
@@ -112,6 +114,7 @@ public class Proposta {
         this.estado.aceitar(this, usuario);
     }
 
+    // State: responder(aceite = false) do diagrama.
     public void recusar(Usuario usuario) {
         if (this.estado == null) {
             restaurarEstado();
@@ -119,11 +122,13 @@ public class Proposta {
         this.estado.recusar(this, usuario);
     }
 
+    // Transição de estado (statechart da proposta); atualiza 'status'.
     public void setEstado(EstadoProposta novoEstado) {
         this.estado = novoEstado;
         this.status = novoEstado.getStatusEnum();
     }
 
+    // Observer: registrarObserver().
     public void adicionarObservador(PropostaObserver observador) {
         if (observador == null) return;
         if (this.observadores == null) {
@@ -134,12 +139,14 @@ public class Proposta {
         }
     }
 
+    // Observer: removerObserver().
     public void removerObservador(PropostaObserver observador) {
         if (this.observadores != null) {
             this.observadores.remove(observador);
         }
     }
 
+    // Observer: notificarObservers().
     public void notificarObservadores() {
         if (this.observadores == null) return;
         for (PropostaObserver obs : observadores) {
@@ -147,6 +154,7 @@ public class Proposta {
         }
     }
 
+    // registrarAceite do statechart.
     public void registrarAceite(Usuario u) {
         ParticipacaoProposta participacao = participacoes.stream()
             .filter(p -> p.getUsuario().getId().equals(u.getId()))
@@ -155,6 +163,7 @@ public class Proposta {
         participacao.setAceitou(true);
     }
 
+    // Condição [todos aceitaram] do statechart.
     public boolean verificarAceites() {
         return participacoes.stream().allMatch(ParticipacaoProposta::isAceitou);
     }
@@ -167,10 +176,7 @@ public class Proposta {
         return itensEnvolvidos;
     }
 
-    /**
-     * Uma troca precisa de pelo menos um item por participante (no mínimo 2 itens);
-     * uma venda envolve um único item: o do vendedor, que o comprador quer adquirir.
-     */
+    // Venda: 1 item; troca: 2 ou mais.
     public boolean ehVenda() {
         return itensEnvolvidos != null && itensEnvolvidos.size() == 1;
     }

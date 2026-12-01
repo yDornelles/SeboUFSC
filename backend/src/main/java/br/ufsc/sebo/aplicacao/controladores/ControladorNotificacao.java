@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RestController;
 import br.ufsc.sebo.dominio.entidades.Notificacao;
 import br.ufsc.sebo.dominio.servico.ServicoNotificacao;
 
+// API de notificações (tabela NOTIFICAÇÃO).
 @RestController
 @RequestMapping("/api/notificacoes")
 @CrossOrigin(origins = "*")

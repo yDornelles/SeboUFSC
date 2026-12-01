@@ -20,6 +20,7 @@ import jakarta.persistence.OneToOne;
 import jakarta.persistence.OrderBy;
 import jakarta.persistence.Table;
 
+// Tabela CHAT; um por proposta confirmada.
 @Entity
 @Table(name = "chat")
 public class Chat {
@@ -34,7 +35,6 @@ public class Chat {
     @Column(nullable = false, length = 100)
     private String status;
 
-    // Dona da FK: chat.id_proposta (UNIQUE: um chat por proposta)
     @JsonIgnore
     @OneToOne(fetch = FetchType.LAZY, optional = false)
     @JoinColumn(name = "id_proposta", nullable = false, unique = true)
@@ -46,7 +46,7 @@ public class Chat {
     private List<Mensagem> mensagens = new ArrayList<>();
 
     protected Chat() {
-        // exigido pelo JPA
+
     }
 
     public Chat(String status, Proposta proposta) {
@@ -86,7 +86,7 @@ public class Chat {
     public Integer getIdChat() { return idChat; }
     public String getStatus() { return status; }
     public Proposta getProposta() { return proposta; }
-    // Os participantes do chat são os participantes da proposta (não há tabela própria)
+
     public List<Usuario> getParticipantes() { return proposta.getParticipantes(); }
     public List<Mensagem> getMensagens() { return new ArrayList<>(mensagens); }
 }
