@@ -99,10 +99,10 @@ public class AlgTrocas {
     }
 
     private Usuario encontrarDono(Item item) {
-        return servicoUsuario.listarTodosUsuarios().stream()
-            .filter(usuario -> usuario.getId() != null && usuario.getId().equals(item.getUsuarioId()))
-            .findFirst()
-            .orElse(null);
+        if (item.getUsuarioId() == null) {
+            return null;
+        }
+        return servicoUsuario.buscarPorIdOuNull(item.getUsuarioId());
     }
 
     private static final class Caminho {

@@ -5,13 +5,17 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
 import static org.junit.jupiter.api.Assertions.assertThrows;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-import static org.mockito.Mockito.mock;
 
 import java.util.List;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mail.javamail.JavaMailSender;
+import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.transaction.annotation.Transactional;
 
 import br.ufsc.sebo.dominio.entidades.Chat;
 import br.ufsc.sebo.dominio.entidades.Notificacao;
@@ -22,16 +26,27 @@ import br.ufsc.sebo.dominio.entidades.item.OpcaoNegocio;
 import br.ufsc.sebo.dominio.entidades.item.StatusItem;
 import br.ufsc.sebo.dominio.entidades.item.TipoMidia;
 import br.ufsc.sebo.dominio.entidades.proposta.Proposta;
-import br.ufsc.sebo.dominio.entidades.proposta.PropostaObserver;
 import br.ufsc.sebo.dominio.entidades.proposta.StatusProposta;
 
 /** Fluxo de compra: solicitar a compra reserva o item, notifica o vendedor e libera o chat. */
+@SpringBootTest
+@ActiveProfiles("test")
+@Transactional
 class ServicoPropostaVendaTest {
 
+    // Nenhum e-mail real é enviado
+    @MockitoBean
+    private JavaMailSender javaMailSender;
+
+    @Autowired
     private ServicoUsuario servicoUsuario;
+    @Autowired
     private ServicoItem servicoItem;
+    @Autowired
     private ServicoNotificacao servicoNotificacao;
+    @Autowired
     private ServicoChat servicoChat;
+    @Autowired
     private ServicoProposta servicoProposta;
 
     private Usuario vendedor;
@@ -40,14 +55,6 @@ class ServicoPropostaVendaTest {
 
     @BeforeEach
     void preparar() {
-        servicoUsuario = new ServicoUsuario();
-        servicoItem = new ServicoItem(servicoUsuario);
-        ServicoEmail servicoEmail = new ServicoEmail(mock(JavaMailSender.class));
-        servicoNotificacao = new ServicoNotificacao(servicoEmail);
-        servicoChat = new ServicoChat();
-        List<PropostaObserver> observadores = List.of(servicoChat, servicoNotificacao, servicoEmail);
-        servicoProposta = new ServicoProposta(servicoItem, servicoUsuario, observadores);
-
         vendedor = servicoUsuario.cadastrarUsuario("u-vendedor", "Vera", "Vendedora", "vera", "vera@ufsc.br");
         comprador = servicoUsuario.cadastrarUsuario("u-comprador", "Caio", "Comprador", "caio", "caio@ufsc.br");
         outroComprador = servicoUsuario.cadastrarUsuario("u-outro", "Otto", "Outro", "otto", "otto@ufsc.br");

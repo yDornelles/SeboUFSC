@@ -52,7 +52,7 @@ public class ControladorInteresse {
     @DeleteMapping("/remover/{usuarioId}/{itemId}")
     public RespostaInteresse removerInteresse(
             @PathVariable String usuarioId, 
-            @PathVariable String itemId, 
+            @PathVariable Integer itemId, 
             HttpServletResponse response) {
         try {
             servico.removerInteresse(usuarioId, itemId);

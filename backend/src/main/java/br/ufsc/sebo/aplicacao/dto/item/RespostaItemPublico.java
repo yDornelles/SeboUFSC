@@ -7,7 +7,7 @@ import br.ufsc.sebo.dominio.entidades.item.StatusItem;
 import br.ufsc.sebo.dominio.entidades.item.TipoMidia;
 
 public class RespostaItemPublico {
-    private String id;
+    private Integer id;
     private String usuarioId;
     private String nomeProprietario;
     private String titulo;
@@ -37,7 +37,7 @@ public class RespostaItemPublico {
         this.imagem = item.getImagem();
     }
 
-    public String getId() { return id; }
+    public Integer getId() { return id; }
     public String getUsuarioId() { return usuarioId; }
     public String getNomeProprietario() { return nomeProprietario; } 
     public String getTitulo() { return titulo; }

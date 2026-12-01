@@ -71,7 +71,7 @@ public class ControladorItem {
     }
 
     @GetMapping("/{id}")
-    public RespostaItemPublico buscarItemPorId(@PathVariable String id) {
+    public RespostaItemPublico buscarItemPorId(@PathVariable Integer id) {
         Item item = servico.buscarPorId(id);
         String nomeDono = servico.buscarNomeProprietario(item.getUsuarioId());
         return new RespostaItemPublico(item, nomeDono);
@@ -87,7 +87,7 @@ public class ControladorItem {
     }
 
     @PutMapping("/editar/{id}")
-    public ResponseEntity<RespostaItem> editarItem(@PathVariable String id, @Valid @RequestBody SolicitaItem req) {
+    public ResponseEntity<RespostaItem> editarItem(@PathVariable Integer id, @Valid @RequestBody SolicitaItem req) {
         try {
             TipoMidia midia = TipoMidia.valueOf(req.getTipoMidia().toUpperCase());
             EstadoConservacao estado = EstadoConservacao.valueOf(req.getEstadoConservacao().toUpperCase());
@@ -107,7 +107,7 @@ public class ControladorItem {
 
     // Statechart do item: removerItem()
     @DeleteMapping("/{id}")
-    public ResponseEntity<RespostaItem> excluirItem(@PathVariable String id, @RequestParam String usuarioId) {
+    public ResponseEntity<RespostaItem> excluirItem(@PathVariable Integer id, @RequestParam String usuarioId) {
         try {
             Item removido = servico.removerItem(id, usuarioId);
             // propostas de troca ainda pendentes com esse item são canceladas

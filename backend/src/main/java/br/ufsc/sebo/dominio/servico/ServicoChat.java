@@ -1,13 +1,10 @@
 package br.ufsc.sebo.dominio.servico;
 
-import java.util.ArrayList;
-import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
-import java.util.stream.Collectors;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import br.ufsc.sebo.dominio.entidades.Chat;
 import br.ufsc.sebo.dominio.entidades.Mensagem;
@@ -18,55 +15,54 @@ import br.ufsc.sebo.dominio.entidades.proposta.CanceladaState;
 import br.ufsc.sebo.dominio.entidades.proposta.Proposta;
 import br.ufsc.sebo.dominio.entidades.proposta.PropostaObserver;
 import br.ufsc.sebo.dominio.entidades.proposta.StatusProposta;
+import br.ufsc.sebo.servicotecnico.persistencia.RepositorioChat;
 
 /**
  * Observer de Proposta: cria (libera) o chat quando a proposta é confirmada
  * e o encerra quando ela é cancelada.
  */
 @Service
+@Transactional(noRollbackFor = IllegalArgumentException.class)
 public class ServicoChat implements PropostaObserver {
 
-    private static int proximoId = 1;
+    private final RepositorioChat repositorio;
+    // ObjectProvider evita dependência circular: o ServicoProposta recebe este serviço como observer
+    private final ObjectProvider<ServicoProposta> servicoProposta;
 
-    private final List<Chat> chats = new ArrayList<>();
-    // "banco de dados falso": proposta a que cada chat pertence (no banco será Chat.ID_PROPOSTA)
-    private final Map<Integer, Proposta> propostasPorChat = new HashMap<>();
+    public ServicoChat(RepositorioChat repositorio, ObjectProvider<ServicoProposta> servicoProposta) {
+        this.repositorio = repositorio;
+        this.servicoProposta = servicoProposta;
+    }
 
-    public synchronized void enviarMensagem(Integer chatId, Usuario u, String msg) {
+    public void enviarMensagem(Integer chatId, Usuario u, String msg) {
         buscarPorId(chatId).enviarMensagem(u, msg);
     }
 
-    public synchronized List<Mensagem> carregarHistorico(Integer chatId) {
+    public List<Mensagem> carregarHistorico(Integer chatId) {
         return buscarPorId(chatId).carregarHistorico();
     }
 
-    public synchronized Chat buscarPorId(Integer id) {
-        return chats.stream()
-            .filter(c -> c.getIdChat().equals(id))
-            .findFirst()
+    public Chat buscarPorId(Integer id) {
+        return repositorio.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("Chat não encontrado."));
     }
 
     // Extra: usado pela aba "Chat" para listar as conversas de um usuário (mais recentes primeiro)
-    public synchronized List<Chat> listarPorUsuario(String usuarioId) {
-        return chats.stream()
-            .filter(c -> c.getParticipantes().stream().anyMatch(u -> u.getId().equals(usuarioId)))
-            .sorted(Comparator.comparing(Chat::getIdChat).reversed())
-            .collect(Collectors.toList());
+    public List<Chat> listarPorUsuario(String usuarioId) {
+        return repositorio.listarDoUsuario(usuarioId);
     }
 
-    public synchronized Proposta buscarPropostaDoChat(Integer chatId) {
-        buscarPorId(chatId);
-        return propostasPorChat.get(chatId);
+    public Proposta buscarPropostaDoChat(Integer chatId) {
+        return buscarPorId(chatId).getProposta();
     }
 
     /**
      * Finaliza a negociação: marca os itens como TROCADO/VENDIDO e encerra o chat.
      * Só quem entrega algum item da proposta (vendedor ou trocador) pode finalizar.
      */
-    public synchronized void finalizarTransacao(Integer chatId, Usuario u) {
+    public void finalizarTransacao(Integer chatId, Usuario u) {
         Chat chat = buscarPorId(chatId);
-        Proposta proposta = propostasPorChat.get(chatId);
+        Proposta proposta = chat.getProposta();
 
         if (!chat.estaAtivo()) {
             throw new IllegalArgumentException("Esta negociação já foi finalizada.");
@@ -91,9 +87,9 @@ public class ServicoChat implements PropostaObserver {
      * Cancela a negociação (algo deu errado): devolve os itens ao catálogo, cancela a proposta
      * para todos e encerra o chat. Qualquer participante pode cancelar.
      */
-    public synchronized void cancelarTransacao(Integer chatId, Usuario u) {
+    public void cancelarTransacao(Integer chatId, Usuario u) {
         Chat chat = buscarPorId(chatId);
-        Proposta proposta = propostasPorChat.get(chatId);
+        Proposta proposta = chat.getProposta();
 
         if (!chat.estaAtivo()) {
             throw new IllegalArgumentException("Esta negociação já foi encerrada.");
@@ -108,19 +104,19 @@ public class ServicoChat implements PropostaObserver {
             }
         }
         chat.encerrarChat();
+        // A proposta veio do banco: precisa dos observers de volta para notificar os participantes
+        servicoProposta.getObject().anexarObservadores(proposta);
         proposta.setEstado(new CanceladaState());
         proposta.notificarObservadores(); // notificação e e-mail avisam os participantes
     }
 
     @Override
-    public synchronized void onPropostaAtualizada(Proposta proposta) {
+    public void onPropostaAtualizada(Proposta proposta) {
         StatusProposta status = proposta.getStatus();
         Chat chat = proposta.getChatSessao();
 
         if (status == StatusProposta.CONFIRMADA && chat == null) {
-            Chat novo = new Chat(proximoId++, Chat.ATIVO, proposta.getParticipantes());
-            chats.add(novo);
-            propostasPorChat.put(novo.getIdChat(), proposta);
+            Chat novo = repositorio.save(new Chat(Chat.ATIVO, proposta));
             proposta.setChatSessao(novo);
         } else if (status == StatusProposta.CANCELADA && chat != null) {
             chat.encerrarChat();

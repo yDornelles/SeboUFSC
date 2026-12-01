@@ -19,8 +19,8 @@ public class RespostaProposta {
         String id,
         String nomeUsuario,
         boolean aceitou,
-        List<String> entrega,
-        List<String> recebe
+        List<Integer> entrega,
+        List<Integer> recebe
     ) {}
 
     private final Integer id;
@@ -56,15 +56,15 @@ public class RespostaProposta {
 
         List<Participante> participantes = proposta.getParticipantes().stream()
             .map(u -> {
-                Set<String> idsInteresse = u.getItensInteresse().stream()
+                Set<Integer> idsInteresse = u.getItensInteresse().stream()
                     .map(Item::getId)
                     .collect(Collectors.toSet());
-                List<String> entrega = proposta.getItens().stream()
+                List<Integer> entrega = proposta.getItens().stream()
                     .filter(i -> u.getId().equals(i.getUsuarioId()))
                     .map(Item::getId)
                     .collect(Collectors.toList());
                 // Na venda o comprador recebe o item do vendedor, mesmo sem ter marcado interesse nele
-                List<String> recebe = proposta.getItens().stream()
+                List<Integer> recebe = proposta.getItens().stream()
                     .filter(i -> !u.getId().equals(i.getUsuarioId())
                         && (proposta.ehVenda() || idsInteresse.contains(i.getId())))
                     .map(Item::getId)

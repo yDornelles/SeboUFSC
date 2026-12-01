@@ -1,14 +1,15 @@
 package br.ufsc.sebo.dominio.servico;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.Date;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import br.ufsc.sebo.dominio.entidades.Usuario;
 import br.ufsc.sebo.dominio.entidades.item.Item;
@@ -17,24 +18,29 @@ import br.ufsc.sebo.dominio.entidades.item.StatusItem;
 import br.ufsc.sebo.dominio.entidades.proposta.Proposta;
 import br.ufsc.sebo.dominio.entidades.proposta.PropostaObserver;
 import br.ufsc.sebo.dominio.entidades.proposta.StatusProposta;
+import br.ufsc.sebo.servicotecnico.persistencia.RepositorioProposta;
 
+// noRollbackFor: quando um aceite revela que um item não está mais disponível, a proposta é
+// cancelada (e os observers avisam todo mundo) e só depois a IllegalArgumentException é lançada.
+// Sem isso o cancelamento seria desfeito junto com a exceção.
 @Service
+@Transactional(noRollbackFor = IllegalArgumentException.class)
 public class ServicoProposta {
 
-    private static int proximoId = 1;
-
-    private final List<Proposta> propostas = new ArrayList<>();
+    private final RepositorioProposta repositorio;
     private final ServicoItem servicoItem;
     private final ServicoUsuario servicoUsuario;
     private final List<PropostaObserver> observadores;
 
-    public ServicoProposta(ServicoItem servicoItem, ServicoUsuario servicoUsuario, List<PropostaObserver> observadores) {
+    public ServicoProposta(RepositorioProposta repositorio, ServicoItem servicoItem,
+                            ServicoUsuario servicoUsuario, List<PropostaObserver> observadores) {
+        this.repositorio = repositorio;
         this.servicoItem = servicoItem;
         this.servicoUsuario = servicoUsuario;
         this.observadores = observadores;
     }
 
-    public Proposta criarProposta(List<String> itemIds, List<String> participanteIds) {
+    public Proposta criarProposta(List<Integer> itemIds, List<String> participanteIds) {
         List<Item> itens = itemIds.stream()
             .map(servicoItem::buscarPorId)
             .collect(Collectors.toList());
@@ -44,13 +50,14 @@ public class ServicoProposta {
         return registrarProposta(itens, participantes);
     }
 
-    public synchronized Proposta registrarProposta(List<Item> itensEnvolvidos, List<Usuario> participantes) {
+    public Proposta registrarProposta(List<Item> itensEnvolvidos, List<Usuario> participantes) {
         Proposta existente = buscarPendenteComMesmosItens(itensEnvolvidos);
         if (existente != null) {
+            anexarObservadores(existente);
             return existente;
         }
 
-        Proposta proposta = new Proposta(proximoId++, new Date(), StatusProposta.AGUARDANDO_CONFIRMACAO,
+        Proposta proposta = new Proposta(new Date(), StatusProposta.AGUARDANDO_CONFIRMACAO,
             itensEnvolvidos, participantes, null);
 
         if (proposta.ehVenda()) {
@@ -58,11 +65,8 @@ public class ServicoProposta {
             validarCompra(proposta);
         }
 
-        if (observadores != null) {
-            observadores.forEach(proposta::adicionarObservador);
-        }
-
-        propostas.add(proposta);
+        proposta = repositorio.save(proposta);
+        anexarObservadores(proposta);
 
         if (proposta.ehVenda()) {
             confirmarCompra(proposta);
@@ -120,7 +124,7 @@ public class ServicoProposta {
         cancelarPendentesConflitantes(proposta);
     }
 
-    public synchronized Proposta responderProposta(Integer propostaId, String usuarioId, boolean aceite) {
+    public Proposta responderProposta(Integer propostaId, String usuarioId, boolean aceite) {
         Proposta proposta = buscarPorId(propostaId);
         Usuario usuario = servicoUsuario.buscarPorId(usuarioId);
 
@@ -138,52 +142,64 @@ public class ServicoProposta {
     }
 
     public Proposta buscarPorId(Integer id) {
-        return propostas.stream()
-            .filter(p -> p.getIdProposta().equals(id))
-            .findFirst()
+        Proposta proposta = repositorio.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("Proposta não encontrada."));
+        anexarObservadores(proposta);
+        return proposta;
     }
 
     public List<Proposta> listarPorUsuario(String usuarioId) {
-        return propostas.stream()
-            .filter(p -> p.getParticipantes().stream().anyMatch(u -> u.getId().equals(usuarioId)))
-            .sorted(Comparator.comparing(Proposta::getIdProposta).reversed())
-            .collect(Collectors.toList());
+        List<Proposta> propostas = repositorio.listarDoUsuario(usuarioId);
+        propostas.forEach(this::anexarObservadores);
+        return propostas;
+    }
+
+    /**
+     * Os observers (chat, notificação, e-mail) não são gravados no banco: toda proposta
+     * carregada do repositório precisa recebê-los de volta antes de aceitar/recusar/cancelar.
+     * É idempotente. Também é usado pelo ServicoChat ao cancelar uma transação.
+     */
+    public void anexarObservadores(Proposta proposta) {
+        if (observadores != null) {
+            observadores.forEach(proposta::adicionarObservador);
+        }
     }
 
     private Proposta buscarPendenteComMesmosItens(List<Item> itens) {
-        Set<String> ids = itens.stream().map(Item::getId).collect(Collectors.toSet());
-        return propostas.stream()
-            .filter(p -> p.getStatus() == StatusProposta.AGUARDANDO_CONFIRMACAO)
+        if (itens.isEmpty()) {
+            return null;
+        }
+        Set<Integer> ids = itens.stream().map(Item::getId).collect(Collectors.toSet());
+        return repositorio.buscarPorItemEStatus(itens.get(0).getId(), StatusProposta.AGUARDANDO_CONFIRMACAO).stream()
             .filter(p -> p.getItens().stream().map(Item::getId).collect(Collectors.toSet()).equals(ids))
             .findFirst()
             .orElse(null);
     }
 
     public void cancelarPendentesComItem(Item item) {
-        for (Proposta pendente : propostas) {
-            if (pendente.getStatus() != StatusProposta.AGUARDANDO_CONFIRMACAO) {
-                continue;
-            }
-            boolean usaItem = pendente.getItens().stream().anyMatch(i -> i.getId().equals(item.getId()));
-            if (usaItem) {
-                pendente.recusar(pendente.getParticipantes().get(0));
-            }
+        for (Proposta pendente : repositorio.buscarPorItemEStatus(item.getId(), StatusProposta.AGUARDANDO_CONFIRMACAO)) {
+            anexarObservadores(pendente);
+            pendente.recusar(pendente.getParticipantes().get(0));
         }
     }
 
     public void cancelarPendentesConflitantes(Proposta confirmada) {
-        Set<String> idsConfirmados = new HashSet<>();
+        Set<Integer> idsConfirmados = new HashSet<>();
         confirmada.getItens().forEach(i -> idsConfirmados.add(i.getId()));
 
-        for (Proposta outra : propostas) {
-            if (outra == confirmada || outra.getStatus() != StatusProposta.AGUARDANDO_CONFIRMACAO) {
-                continue;
+        // Propostas pendentes (de qualquer item reservado) sem repetir nenhuma
+        Map<Integer, Proposta> conflitantes = new LinkedHashMap<>();
+        for (Integer itemId : idsConfirmados) {
+            for (Proposta outra : repositorio.buscarPorItemEStatus(itemId, StatusProposta.AGUARDANDO_CONFIRMACAO)) {
+                if (!outra.getIdProposta().equals(confirmada.getIdProposta())) {
+                    conflitantes.putIfAbsent(outra.getIdProposta(), outra);
+                }
             }
-            boolean usaItemReservado = outra.getItens().stream().anyMatch(i -> idsConfirmados.contains(i.getId()));
-            if (usaItemReservado) {
-                outra.recusar(outra.getParticipantes().get(0));
-            }
+        }
+
+        for (Proposta outra : conflitantes.values()) {
+            anexarObservadores(outra);
+            outra.recusar(outra.getParticipantes().get(0));
         }
     }
 }

@@ -20,7 +20,7 @@ public record RespostaChat(
     List<ParticipanteChat> participantes,
     RespostaMensagem ultimaMensagem
 ) {
-    public record ItemChat(String id, String usuarioId, String nomeProprietario,
+    public record ItemChat(Integer id, String usuarioId, String nomeProprietario,
                            String titulo, String imagem, StatusItem status) {}
 
     public record ParticipanteChat(String id, String nomeUsuario) {}

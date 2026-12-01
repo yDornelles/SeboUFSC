@@ -6,12 +6,14 @@ import java.util.List;
 import java.util.Set;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import br.ufsc.sebo.dominio.entidades.Usuario;
 import br.ufsc.sebo.dominio.entidades.item.Item;
 import br.ufsc.sebo.dominio.entidades.proposta.Proposta;
 
 @Service
+@Transactional(noRollbackFor = IllegalArgumentException.class)
 public class ServicoInteresse {
 
     private final ServicoUsuario servicoUsuario;
@@ -30,7 +32,7 @@ public class ServicoInteresse {
         this.servicoProposta = servicoProposta;
     }
 
-    public Proposta adicionarInteresse(String usuarioId, String itemId) {
+    public Proposta adicionarInteresse(String usuarioId, Integer itemId) {
         Item item = servicoItem.buscarPorId(itemId);
 
         if (item.getUsuarioId().equals(usuarioId)) {
@@ -44,7 +46,7 @@ public class ServicoInteresse {
         }
 
         Usuario dono = servicoUsuario.buscarPorId(item.getUsuarioId());
-        
+
         servicoNotificacao.criarNotificacao(dono,
             usuario.getNomeUsuario() + " demonstrou interesse no seu item \"" + item.getTitulo() + "\".", null, usuario);
 
@@ -56,7 +58,7 @@ public class ServicoInteresse {
         return servicoProposta.registrarProposta(ciclo, participantes);
     }
 
-    public void removerInteresse(String usuarioId, String itemId) {
+    public void removerInteresse(String usuarioId, Integer itemId) {
         Item item = servicoItem.buscarPorId(itemId);
         Usuario usuario = servicoUsuario.buscarPorId(usuarioId);
 

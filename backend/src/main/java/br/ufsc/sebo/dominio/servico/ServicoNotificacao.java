@@ -1,11 +1,9 @@
 package br.ufsc.sebo.dominio.servico;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import br.ufsc.sebo.dominio.entidades.Notificacao;
 import br.ufsc.sebo.dominio.entidades.Usuario;
@@ -13,14 +11,17 @@ import br.ufsc.sebo.dominio.entidades.item.Item;
 import br.ufsc.sebo.dominio.entidades.proposta.Proposta;
 import br.ufsc.sebo.dominio.entidades.proposta.PropostaObserver;
 import br.ufsc.sebo.dominio.entidades.proposta.StatusProposta;
+import br.ufsc.sebo.servicotecnico.persistencia.RepositorioNotificacao;
 
 @Service
+@Transactional(noRollbackFor = IllegalArgumentException.class)
 public class ServicoNotificacao implements PropostaObserver {
 
-    private final List<Notificacao> notificacoes = new ArrayList<>();
+    private final RepositorioNotificacao repositorio;
     private final ServicoEmail servicoEmail;
 
-    public ServicoNotificacao(ServicoEmail servicoEmail) {
+    public ServicoNotificacao(RepositorioNotificacao repositorio, ServicoEmail servicoEmail) {
+        this.repositorio = repositorio;
         this.servicoEmail = servicoEmail;
     }
 
@@ -33,31 +34,22 @@ public class ServicoNotificacao implements PropostaObserver {
     }
 
     public void criarNotificacao(Usuario destinatario, String mensagem, Proposta proposta, Usuario remetente) {
-        Notificacao notificacao = new Notificacao(destinatario, mensagem, proposta, remetente);
-        destinatario.adicionarNotificacao(notificacao);
-        notificacoes.add(notificacao);
+        repositorio.save(new Notificacao(destinatario, mensagem, proposta, remetente));
         servicoEmail.enviarEmail(destinatario.getEmail(), "Sebo UFSC - Nova notificação", mensagem);
     }
 
     public List<Notificacao> listarNotificacoes(String usuarioId) {
-        return notificacoes.stream()
-            .filter(n -> n.getDestinatario() != null && n.getDestinatario().getId().equals(usuarioId))
-            .sorted(Comparator.comparing(Notificacao::getIdNotificacao).reversed())
-            .collect(Collectors.toList());
+        return repositorio.listarDoUsuario(usuarioId);
     }
 
     public void marcarComoLida(Integer notificacaoId) {
-        Notificacao notificacao = notificacoes.stream()
-            .filter(n -> n.getIdNotificacao().equals(notificacaoId))
-            .findFirst()
+        Notificacao notificacao = repositorio.findById(notificacaoId)
             .orElseThrow(() -> new IllegalArgumentException("Notificação não encontrada."));
         notificacao.marcarComoLida();
     }
 
     public void marcarTodasComoLidas(String usuarioId) {
-        notificacoes.stream()
-            .filter(n -> n.getDestinatario() != null && n.getDestinatario().getId().equals(usuarioId))
-            .forEach(Notificacao::marcarComoLida);
+        repositorio.marcarTodasComoLidas(usuarioId);
     }
 
     @Override
