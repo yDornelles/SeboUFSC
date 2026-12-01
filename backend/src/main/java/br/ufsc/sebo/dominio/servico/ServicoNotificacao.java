@@ -1,25 +1,28 @@
 package br.ufsc.sebo.dominio.servico;
 
-import java.util.ArrayList;
-import java.util.Comparator;
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import br.ufsc.sebo.dominio.entidades.Notificacao;
 import br.ufsc.sebo.dominio.entidades.Usuario;
+import br.ufsc.sebo.dominio.entidades.item.Item;
 import br.ufsc.sebo.dominio.entidades.proposta.Proposta;
 import br.ufsc.sebo.dominio.entidades.proposta.PropostaObserver;
 import br.ufsc.sebo.dominio.entidades.proposta.StatusProposta;
+import br.ufsc.sebo.servicotecnico.persistencia.RepositorioNotificacao;
 
+// Observer de Proposta: grava NOTIFICAÇÃO para cada participante e envia e-mail.
 @Service
+@Transactional(noRollbackFor = IllegalArgumentException.class)
 public class ServicoNotificacao implements PropostaObserver {
 
-    private final List<Notificacao> notificacoes = new ArrayList<>();
+    private final RepositorioNotificacao repositorio;
     private final ServicoEmail servicoEmail;
 
-    public ServicoNotificacao(ServicoEmail servicoEmail) {
+    public ServicoNotificacao(RepositorioNotificacao repositorio, ServicoEmail servicoEmail) {
+        this.repositorio = repositorio;
         this.servicoEmail = servicoEmail;
     }
 
@@ -32,59 +35,68 @@ public class ServicoNotificacao implements PropostaObserver {
     }
 
     public void criarNotificacao(Usuario destinatario, String mensagem, Proposta proposta, Usuario remetente) {
-        Notificacao notificacao = new Notificacao(destinatario, mensagem, proposta, remetente);
-        destinatario.adicionarNotificacao(notificacao);
-        notificacoes.add(notificacao);
+        repositorio.save(new Notificacao(destinatario, mensagem, proposta, remetente));
         servicoEmail.enviarEmail(destinatario.getEmail(), "Sebo UFSC - Nova notificação", mensagem);
     }
 
     public List<Notificacao> listarNotificacoes(String usuarioId) {
-        return notificacoes.stream()
-            .filter(n -> n.getDestinatario() != null && n.getDestinatario().getId().equals(usuarioId))
-            .sorted(Comparator.comparing(Notificacao::getIdNotificacao).reversed())
-            .collect(Collectors.toList());
+        return repositorio.listarDoUsuario(usuarioId);
     }
 
     public void marcarComoLida(Integer notificacaoId) {
-        Notificacao notificacao = notificacoes.stream()
-            .filter(n -> n.getIdNotificacao().equals(notificacaoId))
-            .findFirst()
+        Notificacao notificacao = repositorio.findById(notificacaoId)
             .orElseThrow(() -> new IllegalArgumentException("Notificação não encontrada."));
         notificacao.marcarComoLida();
     }
 
     public void marcarTodasComoLidas(String usuarioId) {
-        notificacoes.stream()
-            .filter(n -> n.getDestinatario() != null && n.getDestinatario().getId().equals(usuarioId))
-            .forEach(Notificacao::marcarComoLida);
+        repositorio.marcarTodasComoLidas(usuarioId);
     }
 
+    // Observer.update: só reage a CONFIRMADA e CANCELADA.
     @Override
     public void onPropostaAtualizada(Proposta proposta) {
-        String mensagem = "";
         StatusProposta status = proposta.getStatus();
-
-        if (status == StatusProposta.CONFIRMADA) {
-            mensagem = "Todos os participantes aceitaram! A proposta de troca foi confirmada.";
-        } else if (status == StatusProposta.CANCELADA) {
-            mensagem = "A proposta de troca foi cancelada ou recusada.";
-        } else {
+        if (status != StatusProposta.CONFIRMADA && status != StatusProposta.CANCELADA) {
             return;
         }
 
         for (Usuario participante : proposta.getParticipantes()) {
-            String outroParticipanteId = proposta.getParticipantes().stream()
-                .map(Usuario::getId)
-                .filter(id -> !id.equals(participante.getId()))
-                .findFirst()
-                .orElse(null);
+            String mensagem = proposta.ehVenda()
+                ? mensagemDeVenda(proposta, participante, status)
+                : mensagemDeTroca(status);
 
             Usuario remetente = proposta.getParticipantes().stream()
-                .filter(u -> u.getId().equals(outroParticipanteId))
+                .filter(u -> !u.getId().equals(participante.getId()))
                 .findFirst()
                 .orElse(null);
 
             criarNotificacao(participante, mensagem, proposta, remetente);
         }
+    }
+
+    private String mensagemDeTroca(StatusProposta status) {
+        return status == StatusProposta.CONFIRMADA
+            ? "Todos os participantes aceitaram! A proposta de troca foi confirmada."
+            : "A proposta de troca foi cancelada ou recusada.";
+    }
+
+    private String mensagemDeVenda(Proposta proposta, Usuario destinatario, StatusProposta status) {
+        Item item = proposta.getItens().get(0);
+        boolean destinatarioEhVendedor = destinatario.getId().equals(item.getUsuarioId());
+        String comprador = proposta.getParticipantes().stream()
+            .filter(u -> !u.getId().equals(item.getUsuarioId()))
+            .map(Usuario::getNomeUsuario)
+            .findFirst()
+            .orElse("um usuário");
+
+        if (status == StatusProposta.CONFIRMADA) {
+            return destinatarioEhVendedor
+                ? "@" + comprador + " solicitou a compra do seu item \"" + item.getTitulo()
+                    + "\". O item foi reservado e o chat exclusivo já está liberado para combinarem pagamento e entrega."
+                : "Sua solicitação de compra de \"" + item.getTitulo()
+                    + "\" foi registrada e o item está reservado para você. O chat com o vendedor já está liberado para combinarem pagamento e entrega.";
+        }
+        return "A compra de \"" + item.getTitulo() + "\" foi cancelada e o item voltou a ficar disponível.";
     }
 }

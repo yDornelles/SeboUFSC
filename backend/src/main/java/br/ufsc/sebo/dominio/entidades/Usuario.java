@@ -1,37 +1,70 @@
 package br.ufsc.sebo.dominio.entidades;
 
+import java.util.ArrayList;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+
 import com.fasterxml.jackson.annotation.JsonIgnore;
 
-import java.util.ArrayList;
-import java.util.List;
-
 import br.ufsc.sebo.dominio.entidades.item.Item;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.JoinTable;
+import jakarta.persistence.ManyToMany;
+import jakarta.persistence.OneToMany;
+import jakarta.persistence.Table;
 
+// Tabela USUARIO; id = UID do Firebase.
+@Entity
+@Table(name = "usuario")
 public class Usuario {
+
+    @Id
+    @Column(name = "id", length = 128, nullable = false)
     private String id;
+
+    @Column(nullable = false)
     private String nome;
+
+    @Column(nullable = false)
     private String sobrenome;
+
+    @Column(name = "nome_usuario", nullable = false, unique = true)
     private String nomeUsuario;
+
+    @Column(nullable = false, unique = true)
     private String email;
-    private List<Item> itensCadastrados;
-    private List<Item> itensInteresse;
 
     @JsonIgnore
-    private List<Notificacao> notificacoes; 
+    @OneToMany(mappedBy = "usuario")
+    private List<Item> itensCadastrados = new ArrayList<>();
 
-    public Usuario() {
+    @JsonIgnore
+    // Tabela INTERESSE (ID_USUARIO, ID_ITEM).
+    @ManyToMany
+    @JoinTable(name = "interesse",
+        joinColumns = @JoinColumn(name = "id_usuario"),
+        inverseJoinColumns = @JoinColumn(name = "id_item"))
+    private Set<Item> itensInteresse = new LinkedHashSet<>();
+
+    @JsonIgnore
+    @OneToMany(mappedBy = "destinatario")
+    private List<Notificacao> notificacoes = new ArrayList<>();
+
+    protected Usuario() {
 
     }
 
-    public Usuario (String id, String nome, String sobrenome, String nomeUsuario, String email)  {
+    public Usuario(String id, String nome, String sobrenome, String nomeUsuario, String email) {
         this.id = id;
         this.nome = nome;
         this.sobrenome = sobrenome;
         this.nomeUsuario = nomeUsuario;
         this.email = email;
-        itensCadastrados = new ArrayList<>();
-        itensInteresse = new ArrayList<>();
-        notificacoes = new ArrayList<>();
     }
 
     public String getNome() { return nome; }
@@ -46,7 +79,8 @@ public class Usuario {
     public void setEmail(String email) { this.email = email; }
 
     public List<Item> getItensCadastrados() { return itensCadastrados; }
-    public List<Item> getItensInteresse() { return itensInteresse; }
+
+    public List<Item> getItensInteresse() { return new ArrayList<>(itensInteresse); }
     public List<Notificacao> getNotificacoes() { return notificacoes; }
 
     public boolean adicionarInteresse(Item i) {
@@ -71,5 +105,16 @@ public class Usuario {
     public void adicionarNotificacao(Notificacao n) {
         notificacoes.add(n);
     }
-}
 
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Usuario)) return false;
+        return id != null && id.equals(((Usuario) o).getId());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(id);
+    }
+}

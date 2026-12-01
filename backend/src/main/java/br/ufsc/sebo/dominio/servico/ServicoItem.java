@@ -1,31 +1,34 @@
 package br.ufsc.sebo.dominio.servico;
 
 import java.util.List;
-import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import br.ufsc.sebo.dominio.entidades.Catalogo;
 import br.ufsc.sebo.dominio.entidades.Usuario;
 import br.ufsc.sebo.dominio.entidades.item.EstadoConservacao;
 import br.ufsc.sebo.dominio.entidades.item.Item;
 import br.ufsc.sebo.dominio.entidades.item.OpcaoNegocio;
 import br.ufsc.sebo.dominio.entidades.item.StatusItem;
 import br.ufsc.sebo.dominio.entidades.item.TipoMidia;
+import br.ufsc.sebo.servicotecnico.persistencia.RepositorioItem;
 
 @Service
+@Transactional(noRollbackFor = IllegalArgumentException.class)
 public class ServicoItem {
 
-    private final Catalogo catalogo = new Catalogo();
+    private final RepositorioItem repositorio;
     private final ServicoUsuario servicoUsuario;
 
-    public ServicoItem(ServicoUsuario servicoUsuario) {
+    public ServicoItem(RepositorioItem repositorio, ServicoUsuario servicoUsuario) {
+        this.repositorio = repositorio;
         this.servicoUsuario = servicoUsuario;
     }
 
-    public Item cadastrarItem(String usuarioId, String titulo, TipoMidia tipoMidia, 
-        String autor, String editora, StatusItem status, 
-        EstadoConservacao estadoConservacao, OpcaoNegocio opcaoNegocio, 
+    // Item nasce Disponivel (estado inicial do statechart).
+    public Item cadastrarItem(String usuarioId, String titulo, TipoMidia tipoMidia,
+        String autor, String editora, StatusItem status,
+        EstadoConservacao estadoConservacao, OpcaoNegocio opcaoNegocio,
         double preco, String descricao, String imagem) {
 
         validarRegrasDeNegocio(opcaoNegocio, preco, descricao);
@@ -34,19 +37,19 @@ public class ServicoItem {
             throw new IllegalArgumentException("Um novo item não pode ser cadastrado com status diferente de DISPONIVEL.");
         }
 
-        Item novoItem = new Item(usuarioId, titulo, tipoMidia, autor, editora, 
-        status, estadoConservacao, opcaoNegocio, preco, descricao, imagem);
-        
-        catalogo.adicionarItem(novoItem);
+        servicoUsuario.buscarPorId(usuarioId);
+
+        Item novoItem = repositorio.save(new Item(usuarioId, titulo, tipoMidia, autor, editora,
+            status, estadoConservacao, opcaoNegocio, preco, descricao, imagem));
 
         System.out.println("Novo item registrado no sistema: " + novoItem.getTitulo());
         return novoItem;
     }
 
-    public Item atualizarItem(String id, String usuarioId, String titulo, TipoMidia tipoMidia, 
-                              String autor, String editora, EstadoConservacao estadoConservacao, 
+    public Item atualizarItem(Integer id, String usuarioId, String titulo, TipoMidia tipoMidia,
+                              String autor, String editora, EstadoConservacao estadoConservacao,
                               OpcaoNegocio opcaoNegocio, double preco, String descricao, String imagem) {
-        
+
         Item itemExistente = buscarPorId(id);
 
         if (!itemExistente.getUsuarioId().equals(usuarioId)) {
@@ -66,10 +69,29 @@ public class ServicoItem {
         itemExistente.setImagem(imagem);
 
         System.out.println("Item atualizado no sistema: " + itemExistente.getTitulo());
-        
+
         return itemExistente;
     }
 
+    // removerItem(): Disponivel -> Removido; a linha fica no banco como histórico.
+    public Item removerItem(Integer id, String usuarioId) {
+        Item item = buscarPorId(id);
+
+        if (!item.getUsuarioId().equals(usuarioId)) {
+            throw new IllegalArgumentException("Acesso negado: Você só pode excluir os seus próprios itens.");
+        }
+        if (item.getStatus() != StatusItem.DISPONIVEL) {
+            throw new IllegalArgumentException("Só é possível excluir itens disponíveis. Este item está em uma negociação ou já foi negociado.");
+        }
+
+        item.setStatus(StatusItem.REMOVIDO);
+        repositorio.removerInteressesDoItem(item.getId());
+
+        System.out.println("Item removido do sistema: " + item.getTitulo());
+        return item;
+    }
+
+    // Regras de preço (máx. R$ 500) e descrição.
     private void validarRegrasDeNegocio(OpcaoNegocio opcaoNegocio, double preco, String descricao) {
         if (opcaoNegocio == OpcaoNegocio.SO_TROCA && preco > 0) {
             throw new IllegalArgumentException("Preço deve ser zero para itens de troca.");
@@ -89,26 +111,21 @@ public class ServicoItem {
     }
 
     public List<Item> listarTodosOsItens() {
-        return catalogo.getItensAcervo();
+        return repositorio.findByStatusNot(StatusItem.REMOVIDO);
     }
 
     public List<Item> listarItensDisponiveis() {
-        return catalogo.getItensAcervo().stream()
-                .filter(item -> item.getStatus() == StatusItem.DISPONIVEL)
-                .collect(Collectors.toList());
+        return repositorio.findByStatus(StatusItem.DISPONIVEL);
     }
 
-    public Item buscarPorId(String id) {
-        return catalogo.getItensAcervo().stream()
-            .filter(i -> i.getId().equals(id))
-            .findFirst()
+    // Item REMOVIDO é tratado como inexistente.
+    public Item buscarPorId(Integer id) {
+        return repositorio.findByIdAndStatusNot(id, StatusItem.REMOVIDO)
             .orElseThrow(() -> new IllegalArgumentException("Item não encontrado."));
     }
 
     public List<Item> listarItensPorUsuario(String usuarioId) {
-        return catalogo.getItensAcervo().stream()
-                .filter(item -> item.getUsuarioId().equals(usuarioId))
-                .collect(Collectors.toList());
+        return repositorio.findByUsuarioIdAndStatusNot(usuarioId, StatusItem.REMOVIDO);
     }
 
     public String buscarNomeProprietario(String usuarioId) {

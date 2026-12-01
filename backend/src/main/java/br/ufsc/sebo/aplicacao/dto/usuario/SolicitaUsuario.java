@@ -8,7 +8,7 @@ import jakarta.validation.constraints.Size;
 public record SolicitaUsuario(
     @NotBlank(message = "O ID do Firebase é obrigatório.")
     String id,
-    
+
     @NotBlank(message = "O nome do usuário é obrigatório.")
     String nome,
 

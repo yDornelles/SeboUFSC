@@ -8,4 +8,4 @@ public class RespostaInteresse {
     }
 
     public String getMensagem() { return mensagem; }
-}
+}

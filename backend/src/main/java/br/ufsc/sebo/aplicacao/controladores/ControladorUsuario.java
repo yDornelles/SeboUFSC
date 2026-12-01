@@ -18,7 +18,8 @@ import br.ufsc.sebo.dominio.servico.ServicoUsuario;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
-@RestController 
+// API de usuários (tabela USUARIO).
+@RestController
 @RequestMapping("/api/usuarios")
 @CrossOrigin(origins = "*")
 public class ControladorUsuario {
@@ -33,8 +34,8 @@ public class ControladorUsuario {
     public RespostaUsuario cadastrarUsuario(@Valid @RequestBody SolicitaUsuario req, HttpServletResponse response) {
         try {
             Usuario usuarioSalvo = servico.cadastrarUsuario(
-                req.id(), 
-                req.nome(), 
+                req.id(),
+                req.nome(),
                 req.sobrenome(),
                 req.nomeUsuario(),
                 req.email());
@@ -77,4 +78,4 @@ public class ControladorUsuario {
             return ResponseEntity.badRequest().body(new RespostaUsuario(null, e.getMessage()));
         }
     }
-}
+}

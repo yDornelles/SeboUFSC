@@ -13,6 +13,7 @@ import br.ufsc.sebo.dominio.entidades.item.OpcaoNegocio;
 import br.ufsc.sebo.dominio.entidades.item.StatusItem;
 import br.ufsc.sebo.dominio.entidades.proposta.Proposta;
 
+// Busca ciclo de troca (2 a 5 usuários) em largura: interesse -> dono do item.
 @Service
 public class AlgTrocas {
 
@@ -29,7 +30,7 @@ public class AlgTrocas {
         if (i == null || !aceitaTroca(i)) {
             return new ArrayList<>();
         }
-        
+
         Usuario donoDoItem = encontrarDono(i);
         if (donoDoItem == null || donoDoItem.getId().equals(u.getId())) {
             return new ArrayList<>();
@@ -77,6 +78,7 @@ public class AlgTrocas {
         return new ArrayList<>();
     }
 
+    // Procura novo ciclo a partir dos donos dos itens de uma proposta afetada.
     public List<Item> buscarCicloAlternativo(Proposta p) {
         for (Item itemAfetado : p.getItens()) {
             Usuario dono = encontrarDono(itemAfetado);
@@ -93,16 +95,17 @@ public class AlgTrocas {
         return new ArrayList<>();
     }
 
+    // Só item DISPONIVEL e não SO_VENDA entra em troca.
     private boolean aceitaTroca(Item item) {
         return item.getStatus() == StatusItem.DISPONIVEL
             && item.getOpcaoNegocio() != OpcaoNegocio.SO_VENDA;
     }
 
     private Usuario encontrarDono(Item item) {
-        return servicoUsuario.listarTodosUsuarios().stream()
-            .filter(usuario -> usuario.getId() != null && usuario.getId().equals(item.getUsuarioId()))
-            .findFirst()
-            .orElse(null);
+        if (item.getUsuarioId() == null) {
+            return null;
+        }
+        return servicoUsuario.buscarPorIdOuNull(item.getUsuarioId());
     }
 
     private static final class Caminho {
@@ -136,4 +139,4 @@ public class AlgTrocas {
             return new Caminho(novosParticipantes, novosItens);
         }
     }
-}
+}

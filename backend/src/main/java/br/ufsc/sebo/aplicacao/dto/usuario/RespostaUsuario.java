@@ -11,4 +11,4 @@ public class RespostaUsuario {
 
     public String getNomeUsuario() { return nomeUsuario; }
     public String getMensagem() { return mensagem; }
-}
+}

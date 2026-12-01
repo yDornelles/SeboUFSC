@@ -10,7 +10,7 @@ const FILTROS = [
   { id: 'CANCELADA', titulo: 'Canceladas' },
 ];
 
-export default function Propostas({ usuario, propostaIdAlvo, onAtualizar }) {
+export default function Propostas({ usuario, propostaIdAlvo, onAtualizar, onAbrirChat }) {
   const meuId = usuario?.uid || usuario?.id;
   const [propostas, setPropostas] = useState([]);
   const [carregando, setCarregando] = useState(true);
@@ -78,7 +78,7 @@ export default function Propostas({ usuario, propostaIdAlvo, onAtualizar }) {
 
   return (
     <div style={{ maxWidth: '800px', margin: '0 auto', padding: '0 10px', fontFamily: 'sans-serif' }}>
-      <h2 style={{ margin: '0 0 16px 0', color: '#1f2937' }}>Propostas de troca</h2>
+      <h2 style={{ margin: '0 0 16px 0', color: '#1f2937' }}>Propostas e compras</h2>
 
       <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '16px' }}>
         {FILTROS.map((f) => (
@@ -116,7 +116,7 @@ export default function Propostas({ usuario, propostaIdAlvo, onAtualizar }) {
       {!carregando && !erro && visiveis.length === 0 && (
         <div style={estadoStyle}>
           {propostas.length === 0
-            ? 'Você ainda não tem propostas. Quando o sistema encontrar uma troca possível entre os interesses da comunidade, ela aparece aqui.'
+            ? 'Você ainda não tem propostas nem compras. Quando o sistema encontrar uma troca possível, ou quando você comprar (ou vender) um item, aparece aqui.'
             : 'Nenhuma proposta neste filtro.'}
         </div>
       )}
@@ -130,6 +130,7 @@ export default function Propostas({ usuario, propostaIdAlvo, onAtualizar }) {
             enviando={enviandoId === p.id}
             destacada={p.id === propostaIdAlvo}
             onResponder={(aceite) => responder(p, aceite)}
+            onAbrirChat={() => onAbrirChat?.(p.chatId)}
           />
         ))}
       </div>

@@ -4,14 +4,18 @@ const STATUS_INFO = {
   CANCELADA: { texto: 'Cancelada', cor: '#991b1b', fundo: '#fee2e2' },
 };
 
+const formatarPreco = (preco) =>
+  Number(preco ?? 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
 const formatarData = (data) =>
   new Date(data).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' });
 
-function CartaoProposta({ proposta, meuId, enviando, destacada, onResponder }) {
+function CartaoProposta({ proposta, meuId, enviando, destacada, onResponder, onAbrirChat }) {
   const status = STATUS_INFO[proposta.status] ?? STATUS_INFO.AGUARDANDO_CONFIRMACAO;
   const itensPorId = Object.fromEntries(proposta.itens.map((i) => [i.id, i]));
   const eu = proposta.participantes.find((p) => p.id === meuId);
   const aguardando = proposta.status === 'AGUARDANDO_CONFIRMACAO';
+  const ehVenda = proposta.tipo === 'VENDA';
   const aceitos = proposta.participantes.filter((p) => p.aceitou).length;
 
   const titulos = (ids) =>
@@ -29,7 +33,7 @@ function CartaoProposta({ proposta, meuId, enviando, destacada, onResponder }) {
       }}
     >
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: '8px' }}>
-        <h3 style={{ margin: 0, color: '#1f2937' }}>Proposta de troca #{proposta.id}</h3>
+        <h3 style={{ margin: 0, color: '#1f2937' }}>{ehVenda ? 'Compra' : 'Proposta de troca'} #{proposta.id}</h3>
         <span style={{ fontSize: '12px', fontWeight: 'bold', padding: '4px 12px', borderRadius: '999px', color: status.cor, backgroundColor: status.fundo }}>
           {status.texto}
         </span>
@@ -67,7 +71,11 @@ function CartaoProposta({ proposta, meuId, enviando, destacada, onResponder }) {
               </span>
             </div>
             <div style={{ marginTop: '4px', fontSize: '13px' }}>
-              Entrega {titulos(p.entrega)} e recebe {titulos(p.recebe)}
+              {ehVenda
+                ? (p.entrega.length > 0
+                    ? `Vende ${titulos(p.entrega)}`
+                    : `Compra ${titulos(p.recebe)} por ${formatarPreco(proposta.itens[0]?.preco)}`)
+                : `Entrega ${titulos(p.entrega)} e recebe ${titulos(p.recebe)}`}
             </div>
           </li>
         ))}
@@ -96,6 +104,14 @@ function CartaoProposta({ proposta, meuId, enviando, destacada, onResponder }) {
         <p style={{ margin: 0, fontSize: '14px', color: '#6b7280' }}>
           Você já aceitou. Aguardando os demais participantes.
         </p>
+      )}
+      {proposta.chatId != null && (
+        <button
+          onClick={onAbrirChat}
+          style={{ ...botaoAcao, width: '100%', backgroundColor: '#1d4ed8' }}
+        >
+          {proposta.chatAtivo ? 'Abrir chat da negociação' : 'Ver histórico do chat (encerrado)'}
+        </button>
       )}
     </article>
   );

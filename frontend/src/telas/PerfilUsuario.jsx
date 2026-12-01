@@ -4,7 +4,7 @@ import { auth } from '../firebase';
 import CartaoItem from '../componentes/CartaoItem';
 import ModalItem from '../componentes/ModalItem'; 
 
-export default function PerfilUsuario({ usuarioLogado, perfilId, onEditarItem, onVerPerfil }) {
+export default function PerfilUsuario({ usuarioLogado, perfilId, onEditarItem, onVerPerfil, onAbrirChat, onAtualizar }) {
   const [usuario, setUsuario] = useState(null);
   const [interesses, setInteresses] = useState([]);
   const [meusItens, setMeusItens] = useState([]); 
@@ -29,6 +29,27 @@ export default function PerfilUsuario({ usuarioLogado, perfilId, onEditarItem, o
       carregarDadosPerfil();
     }
   }, [idAlvo]);
+
+  const handleExcluirItem = async (item) => {
+    if (!window.confirm(`Excluir "${item.titulo}"? Propostas pendentes com esse item serão canceladas. Essa ação não pode ser desfeita.`)) {
+      return;
+    }
+    setErro('');
+    setMensagem('');
+    try {
+      const resposta = await fetch(
+        `http://localhost:8080/api/itens/${item.id}?usuarioId=${idAlvo}`,
+        { method: 'DELETE' }
+      );
+      const dados = await resposta.json();
+      if (!resposta.ok) throw new Error(dados.mensagem || 'Erro ao excluir o item.');
+      setMeusItens((atuais) => atuais.filter((i) => i.id !== item.id));
+      setInteresses((atuais) => atuais.filter((i) => i.id !== item.id));
+      setMensagem(dados.mensagem || 'Item excluído com sucesso!');
+    } catch (err) {
+      setErro(err.message);
+    }
+  };
 
   const carregarDadosPerfil = async () => {
     setCarregando(true);
@@ -198,21 +219,37 @@ export default function PerfilUsuario({ usuarioLogado, perfilId, onEditarItem, o
                 </div>
                 
                 {ehProprioPerfil && (
-                  <button
-                    onClick={(e) => {
-                      e.stopPropagation(); 
-                      onEditarItem(item.id);
-                    }}
-                    style={{
-                      position: 'absolute', top: '10px', right: '10px',
-                      backgroundColor: '#fbbf24', color: '#944c0c', border: 'none',
-                      padding: '8px 12px', borderRadius: '8px', fontWeight: 'bold', 
-                      cursor: 'pointer', boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
-                      zIndex: 10
-                    }}
-                  >
-                    ✏️ Editar
-                  </button>
+                  <div style={{ position: 'absolute', top: '10px', right: '10px', display: 'flex', gap: '6px', zIndex: 10 }}>
+                    <button
+                      onClick={(e) => {
+                        e.stopPropagation(); 
+                        onEditarItem(item.id);
+                      }}
+                      style={{
+                        backgroundColor: '#fbbf24', color: '#944c0c', border: 'none',
+                        padding: '8px 12px', borderRadius: '8px', fontWeight: 'bold', 
+                        cursor: 'pointer', boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+                      }}
+                    >
+                      ✏️ Editar
+                    </button>
+                    {item.status === 'DISPONIVEL' && (
+                      <button
+                        title="Excluir item"
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          handleExcluirItem(item);
+                        }}
+                        style={{
+                          backgroundColor: '#dc2626', color: 'white', border: 'none',
+                          padding: '8px 10px', borderRadius: '8px', fontWeight: 'bold',
+                          cursor: 'pointer', boxShadow: '0 2px 4px rgba(0,0,0,0.2)',
+                        }}
+                      >
+                        🗑️
+                      </button>
+                    )}
+                  </div>
                 )}
               </div>
             ))}
@@ -248,6 +285,8 @@ export default function PerfilUsuario({ usuarioLogado, perfilId, onEditarItem, o
           usuarioLogado={usuarioLogado} 
           onClose={() => setItemSelecionado(null)} 
           onVerPerfil={onVerPerfil} 
+          onAbrirChat={onAbrirChat}
+          onAtualizar={() => { carregarDadosPerfil(); onAtualizar?.(); }}
         />
       )}
 

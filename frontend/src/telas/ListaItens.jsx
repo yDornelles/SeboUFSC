@@ -2,11 +2,12 @@ import { useEffect, useState } from 'react';
 import CartaoItem from '../componentes/CartaoItem';
 import ModalItem from '../componentes/ModalItem';
 
-function ListaItens({ usuario, onVerPerfil }) { 
+function ListaItens({ usuario, onVerPerfil, onAbrirChat, onAtualizar }) { 
   const [itens, setItens] = useState([]);
   const [carregando, setCarregando] = useState(true);
   const [erro, setErro] = useState('');
   const [itemSelecionado, setItemSelecionado] = useState(null);
+  const [filtroNegocio, setFiltroNegocio] = useState('TODOS');
 
   useEffect(() => {
     buscarItens();
@@ -32,14 +33,37 @@ function ListaItens({ usuario, onVerPerfil }) {
     }
   };
 
+  const itensFiltrados = itens.filter(
+    (item) => filtroNegocio === 'TODOS' || item.opcaoNegocio === filtroNegocio
+  );
+
   return (
     <div style={{ maxWidth: '1100px', margin: '0 auto', padding: '0 10px', fontFamily: 'sans-serif' }}>
       <div style={{ display: 'flex', alignItems: 'baseline', justifyContent: 'space-between', flexWrap: 'wrap', gap: '10px', marginBottom: '20px' }}>
         <h2 style={{ margin: 0, color: '#1f2937' }}>Acervo da comunidade</h2>
         <span style={{ fontSize: '14px', color: '#6b7280' }}>
-          {!carregando && !erro && `${itens.length} ${itens.length === 1 ? 'item disponível' : 'itens disponíveis'}`}
+          {!carregando && !erro && `${itensFiltrados.length} ${itensFiltrados.length === 1 ? 'item disponível' : 'itens disponíveis'}`}
         </span>
       </div>
+
+      {!carregando && !erro && itens.length > 0 && (
+        <div style={{ display: 'flex', gap: '8px', flexWrap: 'wrap', marginBottom: '20px' }}>
+          {FILTROS_NEGOCIO.map((f) => (
+            <button
+              key={f.id}
+              onClick={() => setFiltroNegocio(f.id)}
+              style={{
+                padding: '6px 14px', borderRadius: '999px', border: 'none', cursor: 'pointer',
+                fontWeight: 'bold', fontSize: '13px', boxShadow: '0 1px 3px rgba(0,0,0,0.1)',
+                backgroundColor: filtroNegocio === f.id ? '#1d4ed8' : 'white',
+                color: filtroNegocio === f.id ? 'white' : '#374151',
+              }}
+            >
+              {f.titulo}
+            </button>
+          ))}
+        </div>
+      )}
 
       {carregando && (
         <div style={estadoVazioStyle}>Carregando itens...</div>
@@ -60,13 +84,17 @@ function ListaItens({ usuario, onVerPerfil }) {
         </div>
       )}
 
-      {!carregando && !erro && itens.length > 0 && (
+      {!carregando && !erro && itens.length > 0 && itensFiltrados.length === 0 && (
+        <div style={estadoVazioStyle}>Nenhum item com esse tipo de negociação.</div>
+      )}
+
+      {!carregando && !erro && itensFiltrados.length > 0 && (
         <div style={{
           display: 'grid',
           gridTemplateColumns: 'repeat(auto-fill, minmax(220px, 1fr))',
           gap: '20px',
         }}>
-          {itens.map((item) => (
+          {itensFiltrados.map((item) => (
             <div 
               key={item.id} 
               onClick={() => setItemSelecionado(item)}
@@ -86,11 +114,20 @@ function ListaItens({ usuario, onVerPerfil }) {
           usuarioLogado={usuario} 
           onClose={() => setItemSelecionado(null)} 
           onVerPerfil={onVerPerfil}
+          onAbrirChat={onAbrirChat}
+          onAtualizar={() => { buscarItens(); onAtualizar?.(); }} // item reservado sai do catálogo
         />
       )}
     </div>
   );
 }
+
+const FILTROS_NEGOCIO = [
+  { id: 'TODOS', titulo: 'Todos' },
+  { id: 'SO_VENDA', titulo: 'Só venda' },
+  { id: 'SO_TROCA', titulo: 'Só troca' },
+  { id: 'TROCA_E_VENDA', titulo: 'Venda e troca' },
+];
 
 const estadoVazioStyle = {
   padding: '40px 20px',

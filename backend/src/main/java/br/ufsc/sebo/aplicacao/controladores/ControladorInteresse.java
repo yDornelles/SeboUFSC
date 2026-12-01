@@ -21,13 +21,14 @@ import br.ufsc.sebo.dominio.servico.ServicoItem;
 import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 
+// API de INTERESSE; adicionar pode gerar proposta de troca.
 @RestController
 @RequestMapping("/api/interesses")
 @CrossOrigin(origins = "*")
 public class ControladorInteresse {
 
     private final ServicoInteresse servico;
-    private final ServicoItem servicoItem; 
+    private final ServicoItem servicoItem;
 
     public ControladorInteresse(ServicoInteresse servico, ServicoItem servicoItem) {
         this.servico = servico;
@@ -51,8 +52,8 @@ public class ControladorInteresse {
 
     @DeleteMapping("/remover/{usuarioId}/{itemId}")
     public RespostaInteresse removerInteresse(
-            @PathVariable String usuarioId, 
-            @PathVariable String itemId, 
+            @PathVariable String usuarioId,
+            @PathVariable Integer itemId,
             HttpServletResponse response) {
         try {
             servico.removerInteresse(usuarioId, itemId);
@@ -69,7 +70,7 @@ public class ControladorInteresse {
             return servico.listarInteresses(usuarioId)
                 .stream()
                 .map(item -> new RespostaItemPublico(
-                    item, 
+                    item,
                     servicoItem.buscarNomeProprietario(item.getUsuarioId())
                 ))
                 .collect(Collectors.toList());
@@ -78,4 +79,4 @@ public class ControladorInteresse {
             return null;
         }
     }
-}
+}

@@ -21,6 +21,13 @@ const OPCAO_NEGOCIO_LABELS = {
   TROCA_E_VENDA: 'Venda ou troca',
 };
 
+const STATUS_LABELS = {
+  RESERVADO_PARA_VENDA: 'Reservado',
+  RESERVADO_PARA_TROCA: 'Reservado (troca)',
+  VENDIDO: 'Vendido',
+  TROCADO: 'Trocado',
+};
+
 const formatarPreco = (preco) =>
   preco.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
 
@@ -66,17 +73,20 @@ function CartaoItem({ item }) {
         <div style={{ display: 'flex', gap: '6px', flexWrap: 'wrap' }}>
           <span style={badgeStyle}>{TIPO_MIDIA_LABELS[item.tipoMidia] ?? item.tipoMidia}</span>
           <span style={badgeStyle}>{ESTADO_CONSERVACAO_LABELS[item.estadoConservacao] ?? item.estadoConservacao}</span>
+          {STATUS_LABELS[item.status] && (
+            <span style={{ ...badgeStyle, color: '#92400e', backgroundColor: '#fef3c7' }}>{STATUS_LABELS[item.status]}</span>
+          )}
         </div>
 
-        <h3 style={{ margin: 0, fontSize: '17px', color: '#1f2937' }}>{item.titulo}</h3>
-        <p style={{ margin: 0, fontSize: '14px', color: '#6b7280' }}>
+        <h3 style={{ margin: 0, fontSize: '17px', color: '#1f2937', overflowWrap: 'anywhere' }}>{item.titulo}</h3>
+        <p style={{ margin: 0, fontSize: '14px', color: '#6b7280', overflowWrap: 'anywhere' }}>
           {item.autor}{item.editora ? ` · ${item.editora}` : ''}
         </p>
 
         {item.descricao && (
           <p style={{
             margin: 0, fontSize: '13px', color: '#4b5563',
-            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden',
+            display: '-webkit-box', WebkitLineClamp: 2, WebkitBoxOrient: 'vertical', overflow: 'hidden', overflowWrap: 'anywhere',
           }}>
             {item.descricao}
           </p>

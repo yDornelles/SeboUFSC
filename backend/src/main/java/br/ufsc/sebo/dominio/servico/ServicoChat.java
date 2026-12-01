@@ -1,54 +1,118 @@
 package br.ufsc.sebo.dominio.servico;
 
-import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 import br.ufsc.sebo.dominio.entidades.Chat;
 import br.ufsc.sebo.dominio.entidades.Mensagem;
 import br.ufsc.sebo.dominio.entidades.Usuario;
+import br.ufsc.sebo.dominio.entidades.item.Item;
+import br.ufsc.sebo.dominio.entidades.item.StatusItem;
+import br.ufsc.sebo.dominio.entidades.proposta.CanceladaState;
 import br.ufsc.sebo.dominio.entidades.proposta.Proposta;
 import br.ufsc.sebo.dominio.entidades.proposta.PropostaObserver;
 import br.ufsc.sebo.dominio.entidades.proposta.StatusProposta;
+import br.ufsc.sebo.servicotecnico.persistencia.RepositorioChat;
 
+// Observer de Proposta: libera o chat ao confirmar e o encerra ao cancelar.
 @Service
+@Transactional(noRollbackFor = IllegalArgumentException.class)
 public class ServicoChat implements PropostaObserver {
 
-    private static int proximoId = 1;
-    private final List<Chat> chats = new ArrayList<>();
+    private final RepositorioChat repositorio;
+
+    // Evita dependência circular com ServicoProposta.
+    private final ObjectProvider<ServicoProposta> servicoProposta;
+
+    public ServicoChat(RepositorioChat repositorio, ObjectProvider<ServicoProposta> servicoProposta) {
+        this.repositorio = repositorio;
+        this.servicoProposta = servicoProposta;
+    }
 
     public void enviarMensagem(Integer chatId, Usuario u, String msg) {
-        Chat chat = buscarPorId(chatId);
-        chat.enviarMensagem(u, msg);
+        buscarPorId(chatId).enviarMensagem(u, msg);
     }
 
     public List<Mensagem> carregarHistorico(Integer chatId) {
-        Chat chat = buscarPorId(chatId);
-        return chat.carregarHistorico();
+        return buscarPorId(chatId).carregarHistorico();
     }
 
     public Chat buscarPorId(Integer id) {
-        return chats.stream()
-            .filter(c -> c.getIdChat().equals(id))
-            .findFirst()
+        return repositorio.findById(id)
             .orElseThrow(() -> new IllegalArgumentException("Chat não encontrado."));
     }
 
+    public List<Chat> listarPorUsuario(String usuarioId) {
+        return repositorio.listarDoUsuario(usuarioId);
+    }
+
+    public Proposta buscarPropostaDoChat(Integer chatId) {
+        return buscarPorId(chatId).getProposta();
+    }
+
+    // confirmarEntrega(): Confirmada -> Concluida; itens viram Trocado/Vendido.
+    public void finalizarTransacao(Integer chatId, Usuario u) {
+        Chat chat = buscarPorId(chatId);
+        Proposta proposta = chat.getProposta();
+
+        if (!chat.estaAtivo()) {
+            throw new IllegalArgumentException("Esta negociação já foi finalizada.");
+        }
+        boolean entregaItem = proposta.getItens().stream()
+            .anyMatch(i -> i.getUsuarioId().equals(u.getId()));
+        if (!entregaItem) {
+            throw new IllegalArgumentException("Apenas quem entrega itens nesta negociação pode finalizá-la.");
+        }
+
+        for (Item item : proposta.getItens()) {
+            if (item.getStatus() == StatusItem.RESERVADO_PARA_TROCA) {
+                item.setStatus(StatusItem.TROCADO);
+            } else if (item.getStatus() == StatusItem.RESERVADO_PARA_VENDA) {
+                item.setStatus(StatusItem.VENDIDO);
+            }
+        }
+        chat.encerrarChat();
+    }
+
+    // reportarProblema(): Confirmada -> Cancelada; itens voltam a Disponivel.
+    public void cancelarTransacao(Integer chatId, Usuario u) {
+        Chat chat = buscarPorId(chatId);
+        Proposta proposta = chat.getProposta();
+
+        if (!chat.estaAtivo()) {
+            throw new IllegalArgumentException("Esta negociação já foi encerrada.");
+        }
+        if (!chat.ehParticipante(u)) {
+            throw new IllegalArgumentException("Você não participa deste chat.");
+        }
+
+        for (Item item : proposta.getItens()) {
+            if (item.getStatus() == StatusItem.RESERVADO_PARA_TROCA || item.getStatus() == StatusItem.RESERVADO_PARA_VENDA) {
+                item.setStatus(StatusItem.DISPONIVEL);
+            }
+        }
+        chat.encerrarChat();
+
+        // Observers não são persistidos: reanexa antes de notificar.
+        servicoProposta.getObject().anexarObservadores(proposta);
+        proposta.setEstado(new CanceladaState());
+        proposta.notificarObservadores();
+    }
+
+    // Observer.update: cria o chat se CONFIRMADA; encerra se CANCELADA.
     @Override
     public void onPropostaAtualizada(Proposta proposta) {
         StatusProposta status = proposta.getStatus();
+        Chat chat = proposta.getChatSessao();
 
-        if (status == StatusProposta.CONFIRMADA) {
-            if (proposta.getChatSessao() == null) {
-                Chat novoChat = new Chat(proximoId++, "ATIVO", proposta.getParticipantes());
-                chats.add(novoChat);
-                proposta.setChatSessao(novoChat);
-            }
-        } else if (status == StatusProposta.CANCELADA) {
-            if (proposta.getChatSessao() != null) {
-                proposta.getChatSessao().encerrarChat();
-            }
+        if (status == StatusProposta.CONFIRMADA && chat == null) {
+            Chat novo = repositorio.save(new Chat(Chat.ATIVO, proposta));
+            proposta.setChatSessao(novo);
+        } else if (status == StatusProposta.CANCELADA && chat != null) {
+            chat.encerrarChat();
         }
     }
 }
