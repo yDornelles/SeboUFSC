@@ -19,4 +19,4 @@ public class ConfirmadaState implements EstadoProposta {
     public StatusProposta getStatusEnum() {
         return StatusProposta.CONFIRMADA;
     }
-}
+}

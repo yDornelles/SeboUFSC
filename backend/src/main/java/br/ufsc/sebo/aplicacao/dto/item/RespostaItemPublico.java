@@ -50,4 +50,4 @@ public class RespostaItemPublico {
     public double getPreco() { return preco; }
     public String getDescricao() { return descricao; }
     public String getImagem() { return imagem; }
-}
+}

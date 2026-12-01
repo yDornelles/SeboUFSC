@@ -139,4 +139,4 @@ public class AlgTrocas {
             return new Caminho(novosParticipantes, novosItens);
         }
     }
-}
+}

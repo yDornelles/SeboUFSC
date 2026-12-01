@@ -54,4 +54,4 @@ public class SolicitaItem {
     public void setPreco(double preco) { this.preco = preco; }
     public void setDescricao(String descricao) { this.descricao = descricao; }
     public void setImagem(String imagem) { this.imagem = imagem; }
-}
+}

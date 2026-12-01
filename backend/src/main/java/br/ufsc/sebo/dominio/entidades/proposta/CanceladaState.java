@@ -19,4 +19,4 @@ public class CanceladaState implements EstadoProposta {
     public StatusProposta getStatusEnum() {
         return StatusProposta.CANCELADA;
     }
-}
+}

@@ -53,4 +53,4 @@ public class Catalogo {
                 .filter(item -> item.getTitulo() != null && item.getTitulo().toLowerCase().contains(tituloLower))
                 .collect(Collectors.toList());
     }
-}
+}

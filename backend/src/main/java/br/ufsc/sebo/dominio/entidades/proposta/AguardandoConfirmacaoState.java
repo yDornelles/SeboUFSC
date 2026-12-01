@@ -74,4 +74,4 @@ public class AguardandoConfirmacaoState implements EstadoProposta {
     public StatusProposta getStatusEnum() {
         return StatusProposta.AGUARDANDO_CONFIRMACAO;
     }
-}
+}

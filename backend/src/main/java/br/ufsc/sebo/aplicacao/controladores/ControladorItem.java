@@ -130,4 +130,4 @@ public class ControladorItem {
         }
         return ResponseEntity.badRequest().body(new RespostaItem(null, mensagem != null ? mensagem : "Erro de requisição inválida."));
     }
-}
+}

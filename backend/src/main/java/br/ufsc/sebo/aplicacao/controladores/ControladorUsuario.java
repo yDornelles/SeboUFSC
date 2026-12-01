@@ -78,4 +78,4 @@ public class ControladorUsuario {
             return ResponseEntity.badRequest().body(new RespostaUsuario(null, e.getMessage()));
         }
     }
-}
+}
